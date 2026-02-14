@@ -1,0 +1,111 @@
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck } from "lucide-react";
+import { Navigate } from "react-router-dom";
+
+const roleConfig = {
+  admin: { label: "Administrator", icon: UserCheck, color: "default" as const },
+  teacher: { label: "Teacher", icon: BookOpen, color: "secondary" as const },
+  student: { label: "Student", icon: GraduationCap, color: "secondary" as const },
+  parent: { label: "Parent", icon: Users, color: "outline" as const },
+};
+
+export default function Dashboard() {
+  const { user, role, signOut } = useAuth();
+
+  if (!role) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle>No Role Assigned</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-muted-foreground">
+              Your account doesn't have a role yet. Please contact the administrator.
+            </p>
+            <Button variant="outline" onClick={signOut}>
+              <LogOut className="mr-2 h-4 w-4" /> Sign Out
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  const config = roleConfig[role];
+  const Icon = config.icon;
+
+  return (
+    <main className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <GraduationCap className="h-6 w-6 text-primary" />
+            <h1 className="text-lg font-semibold text-foreground">School ERP</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <Badge variant={config.color}>{config.label}</Badge>
+            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <Button variant="ghost" size="icon" onClick={signOut}>
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-6 py-8">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">
+          Welcome, {config.label}
+        </h2>
+
+        {role === "admin" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <DashCard icon={Users} title="Users" desc="Manage all users and roles" />
+            <DashCard icon={BookOpen} title="Classes" desc="Manage classes and subjects" />
+            <DashCard icon={GraduationCap} title="Students" desc="Student records" />
+          </div>
+        )}
+
+        {role === "teacher" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DashCard icon={BookOpen} title="My Classes" desc="View assigned classes" />
+            <DashCard icon={GraduationCap} title="Students" desc="View student records" />
+          </div>
+        )}
+
+        {role === "student" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DashCard icon={BookOpen} title="My Classes" desc="View enrolled classes" />
+            <DashCard icon={GraduationCap} title="My Grades" desc="View academic records" />
+          </div>
+        )}
+
+        {role === "parent" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DashCard icon={GraduationCap} title="Children" desc="View children's records" />
+            <DashCard icon={BookOpen} title="Reports" desc="View academic reports" />
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function DashCard({ icon: Icon, title, desc }: { icon: React.ElementType; title: string; desc: string }) {
+  return (
+    <Card className="cursor-pointer transition-colors hover:bg-muted/50">
+      <CardContent className="flex items-center gap-4 p-6">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <Icon className="h-5 w-5 text-primary" />
+        </div>
+        <div>
+          <p className="font-medium text-foreground">{title}</p>
+          <p className="text-sm text-muted-foreground">{desc}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
