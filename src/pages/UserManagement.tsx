@@ -1,0 +1,313 @@
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Plus, Pencil, Trash2, Users, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+type AppRole = "admin" | "teacher" | "student" | "parent";
+
+interface UserItem {
+  id: string;
+  email: string;
+  full_name: string;
+  role: AppRole | null;
+  created_at: string;
+}
+
+const roleBadgeVariant: Record<AppRole, "default" | "secondary" | "outline"> = {
+  admin: "default",
+  teacher: "secondary",
+  student: "secondary",
+  parent: "outline",
+};
+
+const roleLabels: Record<AppRole, string> = {
+  admin: "Admin",
+  teacher: "Teacher",
+  student: "Student",
+  parent: "Parent",
+};
+
+const ROLES: AppRole[] = ["admin", "teacher", "student", "parent"];
+
+export default function UserManagement() {
+  const { user: currentUser } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const [users, setUsers] = useState<UserItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Dialog state
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserItem | null>(null);
+  const [formEmail, setFormEmail] = useState("");
+  const [formName, setFormName] = useState("");
+  const [formPassword, setFormPassword] = useState("");
+  const [formRole, setFormRole] = useState<AppRole>("student");
+
+  // Delete confirm
+  const [deleteUser, setDeleteUser] = useState<UserItem | null>(null);
+
+  const callAdminApi = useCallback(async (body: Record<string, unknown>) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await supabase.functions.invoke("admin-users", {
+      body,
+      headers: { Authorization: `Bearer ${session?.access_token}` },
+    });
+    if (res.error) throw new Error(res.error.message);
+    if (res.data?.error) throw new Error(res.data.error);
+    return res.data;
+  }, []);
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await callAdminApi({ action: "list" });
+      // Fetch roles
+      const { data: roles } = await supabase.from("user_roles").select("user_id, role");
+      const roleMap = new Map(roles?.map((r) => [r.user_id, r.role as AppRole]) ?? []);
+      // Fetch profiles
+      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name");
+      const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
+
+      const mapped: UserItem[] = (data.users ?? []).map((u: any) => ({
+        id: u.id,
+        email: u.email ?? "",
+        full_name: nameMap.get(u.id) || u.user_metadata?.full_name || "",
+        role: roleMap.get(u.id) ?? null,
+        created_at: u.created_at,
+      }));
+      mapped.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setUsers(mapped);
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  }, [callAdminApi, toast]);
+
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+
+  const openCreate = () => {
+    setEditingUser(null);
+    setFormEmail("");
+    setFormName("");
+    setFormPassword("");
+    setFormRole("student");
+    setDialogOpen(true);
+  };
+
+  const openEdit = (u: UserItem) => {
+    setEditingUser(u);
+    setFormEmail(u.email);
+    setFormName(u.full_name);
+    setFormPassword("");
+    setFormRole(u.role ?? "student");
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!formEmail || !formName || !formRole) {
+      toast({ title: "Missing fields", description: "Please fill all required fields.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editingUser) {
+        await callAdminApi({ action: "update", user_id: editingUser.id, email: formEmail, full_name: formName, role: formRole });
+        toast({ title: "User updated" });
+      } else {
+        if (!formPassword || formPassword.length < 6) {
+          toast({ title: "Password required", description: "Min 6 characters.", variant: "destructive" });
+          setSaving(false);
+          return;
+        }
+        await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole });
+        toast({ title: "User created" });
+      }
+      setDialogOpen(false);
+      fetchUsers();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteUser) return;
+    setSaving(true);
+    try {
+      await callAdminApi({ action: "delete", user_id: deleteUser.id });
+      toast({ title: "User deleted" });
+      setDeleteUser(null);
+      fetchUsers();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <Users className="h-5 w-5 text-primary" />
+            <h1 className="text-lg font-semibold text-foreground">User Management</h1>
+          </div>
+          <Button onClick={openCreate}>
+            <Plus className="mr-2 h-4 w-4" /> Add User
+          </Button>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-6 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">All Users</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : users.length === 0 ? (
+              <p className="text-center text-muted-foreground py-12">No users found.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.map((u) => (
+                    <TableRow key={u.id}>
+                      <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
+                      <TableCell>{u.email}</TableCell>
+                      <TableCell>
+                        {u.role ? (
+                          <Badge variant={roleBadgeVariant[u.role]}>{roleLabels[u.role]}</Badge>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">No role</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right space-x-1">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={u.id === currentUser?.id}
+                          onClick={() => setDeleteUser(u)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Create / Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingUser ? "Edit User" : "Create User"}</DialogTitle>
+            <DialogDescription>
+              {editingUser ? "Update user information and role." : "Fill in the details to create a new user."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Full Name *</Label>
+              <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="John Doe" />
+            </div>
+            <div className="space-y-2">
+              <Label>Email *</Label>
+              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="user@school.com" />
+            </div>
+            {!editingUser && (
+              <div className="space-y-2">
+                <Label>Password *</Label>
+                <Input type="password" value={formPassword} onChange={(e) => setFormPassword(e.target.value)} placeholder="Min 6 characters" />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Role *</Label>
+              <Select value={formRole} onValueChange={(v) => setFormRole(v as AppRole)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLES.map((r) => (
+                    <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {editingUser ? "Save Changes" : "Create User"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirm */}
+      <AlertDialog open={!!deleteUser} onOpenChange={(open) => !open && setDeleteUser(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete User</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{deleteUser?.full_name || deleteUser?.email}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={saving}>
+              {saving ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </main>
+  );
+}
