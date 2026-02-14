@@ -17,16 +17,19 @@ export type Database = {
       classes: {
         Row: {
           created_at: string
+          gender: string
           id: string
           name: string
         }
         Insert: {
           created_at?: string
+          gender?: string
           id?: string
           name: string
         }
         Update: {
           created_at?: string
+          gender?: string
           id?: string
           name?: string
         }
@@ -108,18 +111,21 @@ export type Database = {
         Row: {
           class_id: string
           created_at: string
+          gender: string
           id: string
           name: string
         }
         Insert: {
           class_id: string
           created_at?: string
+          gender?: string
           id?: string
           name: string
         }
         Update: {
           class_id?: string
           created_at?: string
+          gender?: string
           id?: string
           name?: string
         }
