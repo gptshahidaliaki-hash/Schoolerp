@@ -1,0 +1,229 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useSchoolSettings } from "@/hooks/useSchoolSettings";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, Save, School, Palette, Globe, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
+export default function SchoolSettings() {
+  const { role } = useAuth();
+  const { settings, loading, updateSettings } = useSchoolSettings();
+  const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
+
+  const [form, setForm] = useState({
+    school_name: "",
+    phone: "",
+    email: "",
+    address: "",
+    language: "ar",
+    currency: "SAR",
+    academic_year: "2025-2026",
+    theme: "light",
+  });
+
+  useEffect(() => {
+    if (settings) {
+      setForm({
+        school_name: settings.school_name,
+        phone: settings.phone,
+        email: settings.email,
+        address: settings.address,
+        language: settings.language,
+        currency: settings.currency,
+        academic_year: settings.academic_year,
+        theme: settings.theme,
+      });
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    const { error } = await updateSettings(form);
+    setSaving(false);
+    if (error) {
+      toast.error("Failed to save settings");
+    } else {
+      toast.success("Settings saved successfully");
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </main>
+    );
+  }
+
+  if (role !== "admin") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <p className="text-muted-foreground">Only admins can access settings.</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-3xl items-center gap-4 px-6 py-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-lg font-semibold text-foreground">School Settings</h1>
+            <p className="text-sm text-muted-foreground">Configure your school profile and preferences</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+        {/* School Information */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <School className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">School Information</CardTitle>
+            </div>
+            <CardDescription>Basic details about your school</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="school_name">School Name</Label>
+              <Input
+                id="school_name"
+                value={form.school_name}
+                onChange={(e) => setForm((f) => ({ ...f, school_name: e.target.value }))}
+                placeholder="Enter school name"
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="+966 ..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="school@example.com"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="address">Address</Label>
+              <Textarea
+                id="address"
+                value={form.address}
+                onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                placeholder="School address"
+                rows={2}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Regional & Academic */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Globe className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">Regional & Academic</CardTitle>
+            </div>
+            <CardDescription>Language, currency, and academic year</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label>Language</Label>
+                <Select value={form.language} onValueChange={(v) => setForm((f) => ({ ...f, language: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ar">العربية (Arabic)</SelectItem>
+                    <SelectItem value="en">English</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Currency</Label>
+                <Select value={form.currency} onValueChange={(v) => setForm((f) => ({ ...f, currency: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="SAR">SAR (ريال)</SelectItem>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                    <SelectItem value="EUR">EUR (€)</SelectItem>
+                    <SelectItem value="GBP">GBP (£)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Academic Year</Label>
+                <Select value={form.academic_year} onValueChange={(v) => setForm((f) => ({ ...f, academic_year: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2024-2025">2024-2025</SelectItem>
+                    <SelectItem value="2025-2026">2025-2026</SelectItem>
+                    <SelectItem value="2026-2027">2026-2027</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Theme */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">Appearance</CardTitle>
+            </div>
+            <CardDescription>Toggle between light and dark mode</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-foreground">Dark Mode</p>
+                <p className="text-sm text-muted-foreground">
+                  {form.theme === "dark" ? "Dark theme is active" : "Light theme is active"}
+                </p>
+              </div>
+              <Switch
+                checked={form.theme === "dark"}
+                onCheckedChange={(checked) =>
+                  setForm((f) => ({ ...f, theme: checked ? "dark" : "light" }))
+                }
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Separator />
+
+        <div className="flex justify-end">
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Save Settings
+          </Button>
+        </div>
+      </div>
+    </main>
+  );
+}
