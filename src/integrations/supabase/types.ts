@@ -41,6 +41,51 @@ export type Database = {
         }
         Relationships: []
       }
+      school_settings: {
+        Row: {
+          academic_year: string
+          address: string | null
+          created_at: string
+          currency: string
+          email: string | null
+          id: string
+          language: string
+          logo_url: string | null
+          phone: string | null
+          school_name: string
+          theme: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year?: string
+          address?: string | null
+          created_at?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          language?: string
+          logo_url?: string | null
+          phone?: string | null
+          school_name?: string
+          theme?: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year?: string
+          address?: string | null
+          created_at?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          language?: string
+          logo_url?: string | null
+          phone?: string | null
+          school_name?: string
+          theme?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

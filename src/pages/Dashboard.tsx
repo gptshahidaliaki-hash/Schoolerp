@@ -1,9 +1,10 @@
 import { useAuth } from "@/hooks/useAuth";
+import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck } from "lucide-react";
-import { Navigate } from "react-router-dom";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings } from "lucide-react";
+import { Navigate, useNavigate } from "react-router-dom";
 
 const roleConfig = {
   admin: { label: "Administrator", icon: UserCheck, color: "default" as const },
@@ -14,6 +15,9 @@ const roleConfig = {
 
 export default function Dashboard() {
   const { user, role, signOut } = useAuth();
+  const { settings } = useSchoolSettings();
+  const navigate = useNavigate();
+  const schoolName = settings?.school_name || "School ERP";
 
   if (!role) {
     return (
@@ -44,7 +48,7 @@ export default function Dashboard() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
             <GraduationCap className="h-6 w-6 text-primary" />
-            <h1 className="text-lg font-semibold text-foreground">School ERP</h1>
+            <h1 className="text-lg font-semibold text-foreground">{schoolName}</h1>
           </div>
           <div className="flex items-center gap-4">
             <Badge variant={config.color}>{config.label}</Badge>
@@ -66,6 +70,7 @@ export default function Dashboard() {
             <DashCard icon={Users} title="Users" desc="Manage all users and roles" />
             <DashCard icon={BookOpen} title="Classes" desc="Manage classes and subjects" />
             <DashCard icon={GraduationCap} title="Students" desc="Student records" />
+            <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
           </div>
         )}
 
@@ -94,9 +99,9 @@ export default function Dashboard() {
   );
 }
 
-function DashCard({ icon: Icon, title, desc }: { icon: React.ElementType; title: string; desc: string }) {
+function DashCard({ icon: Icon, title, desc, onClick }: { icon: React.ElementType; title: string; desc: string; onClick?: () => void }) {
   return (
-    <Card className="cursor-pointer transition-colors hover:bg-muted/50">
+    <Card className="cursor-pointer transition-colors hover:bg-muted/50" onClick={onClick}>
       <CardContent className="flex items-center gap-4 p-6">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Icon className="h-5 w-5 text-primary" />
