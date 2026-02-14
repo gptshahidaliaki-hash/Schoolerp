@@ -12,6 +12,7 @@ import SchoolSettings from "./pages/SchoolSettings";
 import UserManagement from "./pages/UserManagement";
 import StudentManagement from "./pages/StudentManagement";
 import ClassesManagement from "./pages/ClassesManagement";
+import SubjectsManagement from "./pages/SubjectsManagement";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -68,8 +69,15 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/subjects"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <SubjectsManagement />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/unauthorized" element={<Unauthorized />} />
-              <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
         </TooltipProvider>
