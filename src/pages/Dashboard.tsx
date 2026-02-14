@@ -69,7 +69,7 @@ export default function Dashboard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <DashCard icon={Users} title="Users" desc="Manage all users and roles" onClick={() => navigate("/users")} />
             <DashCard icon={BookOpen} title="Classes" desc="Manage classes and subjects" />
-            <DashCard icon={GraduationCap} title="Students" desc="Student records" />
+            <DashCard icon={GraduationCap} title="Students" desc="Student records & admissions" onClick={() => navigate("/students")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
           </div>
         )}
