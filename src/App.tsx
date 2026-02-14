@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import SchoolSettings from "./pages/SchoolSettings";
 import UserManagement from "./pages/UserManagement";
+import StudentManagement from "./pages/StudentManagement";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -47,6 +48,14 @@ const App = () => (
                 element={
                   <ProtectedRoute allowedRoles={["admin"]}>
                     <UserManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/students"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <StudentManagement />
                   </ProtectedRoute>
                 }
               />
