@@ -3,7 +3,7 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 const roleConfig = {
@@ -70,6 +70,7 @@ export default function Dashboard() {
             <DashCard icon={Users} title="Users" desc="Manage all users and roles" onClick={() => navigate("/users")} />
             <DashCard icon={BookOpen} title="Classes" desc="Manage classes & sections" onClick={() => navigate("/classes")} />
             <DashCard icon={GraduationCap} title="Students" desc="Student records & admissions" onClick={() => navigate("/students")} />
+            <DashCard icon={Library} title="Subjects" desc="Subjects & teacher assignments" onClick={() => navigate("/subjects")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
           </div>
         )}
