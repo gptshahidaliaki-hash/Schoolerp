@@ -123,6 +123,141 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_subjects: {
+        Row: {
+          created_at: string
+          exam_id: string
+          id: string
+          max_marks: number
+          subject_id: string
+        }
+        Insert: {
+          created_at?: string
+          exam_id: string
+          id?: string
+          max_marks?: number
+          subject_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          id?: string
+          max_marks?: number
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_subjects_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_subjects_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exams: {
+        Row: {
+          academic_year: string
+          class_id: string
+          created_at: string
+          end_date: string | null
+          exam_name: string
+          id: string
+          start_date: string | null
+        }
+        Insert: {
+          academic_year?: string
+          class_id: string
+          created_at?: string
+          end_date?: string | null
+          exam_name: string
+          id?: string
+          start_date?: string | null
+        }
+        Update: {
+          academic_year?: string
+          class_id?: string
+          created_at?: string
+          end_date?: string | null
+          exam_name?: string
+          id?: string
+          start_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marks: {
+        Row: {
+          created_at: string
+          exam_id: string
+          grade: string | null
+          id: string
+          marks_obtained: number
+          max_marks: number
+          percentage: number | null
+          student_id: string
+          subject_id: string
+        }
+        Insert: {
+          created_at?: string
+          exam_id: string
+          grade?: string | null
+          id?: string
+          marks_obtained?: number
+          max_marks?: number
+          percentage?: number | null
+          student_id: string
+          subject_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          grade?: string | null
+          id?: string
+          marks_obtained?: number
+          max_marks?: number
+          percentage?: number | null
+          student_id?: string
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marks_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marks_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marks_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
