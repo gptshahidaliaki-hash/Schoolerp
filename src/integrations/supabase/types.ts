@@ -200,6 +200,41 @@ export type Database = {
           },
         ]
       }
+      fee_types: {
+        Row: {
+          amount: number
+          class_id: string
+          created_at: string
+          fee_name: string
+          frequency: string
+          id: string
+        }
+        Insert: {
+          amount?: number
+          class_id: string
+          created_at?: string
+          fee_name: string
+          frequency?: string
+          id?: string
+        }
+        Update: {
+          amount?: number
+          class_id?: string
+          created_at?: string
+          fee_name?: string
+          frequency?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_types_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marks: {
         Row: {
           created_at: string
@@ -254,6 +289,51 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_paid: number
+          created_at: string
+          fee_type_id: string
+          id: string
+          payment_date: string
+          payment_method: string
+          student_id: string
+        }
+        Insert: {
+          amount_paid?: number
+          created_at?: string
+          fee_type_id: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          student_id: string
+        }
+        Update: {
+          amount_paid?: number
+          created_at?: string
+          fee_type_id?: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_fee_type_id_fkey"
+            columns: ["fee_type_id"]
+            isOneToOne: false
+            referencedRelation: "fee_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -387,6 +467,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "student_documents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_fees: {
+        Row: {
+          created_at: string
+          fee_type_id: string
+          id: string
+          paid_amount: number
+          remaining_amount: number | null
+          student_id: string
+          total_amount: number
+        }
+        Insert: {
+          created_at?: string
+          fee_type_id: string
+          id?: string
+          paid_amount?: number
+          remaining_amount?: number | null
+          student_id: string
+          total_amount?: number
+        }
+        Update: {
+          created_at?: string
+          fee_type_id?: string
+          id?: string
+          paid_amount?: number
+          remaining_amount?: number | null
+          student_id?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_fees_fee_type_id_fkey"
+            columns: ["fee_type_id"]
+            isOneToOne: false
+            referencedRelation: "fee_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_fees_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"

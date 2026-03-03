@@ -15,6 +15,7 @@ import ClassesManagement from "./pages/ClassesManagement";
 import SubjectsManagement from "./pages/SubjectsManagement";
 import AttendanceManagement from "./pages/AttendanceManagement";
 import ExamsManagement from "./pages/ExamsManagement";
+import FeesManagement from "./pages/FeesManagement";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -92,6 +93,14 @@ const App = () => (
                 element={
                   <ProtectedRoute allowedRoles={["admin", "teacher"]}>
                     <ExamsManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/fees"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <FeesManagement />
                   </ProtectedRoute>
                 }
               />
