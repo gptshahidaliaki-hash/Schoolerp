@@ -95,8 +95,7 @@ export default function Dashboard() {
 
         {role === "parent" && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <DashCard icon={GraduationCap} title="Children" desc="View children's records" />
-            <DashCard icon={BookOpen} title="Reports" desc="View academic reports" />
+            <DashCard icon={GraduationCap} title="Parent Portal" desc="View children's records, attendance, results & fees" onClick={() => navigate("/parent")} />
           </div>
         )}
       </div>
