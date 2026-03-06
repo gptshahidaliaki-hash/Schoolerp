@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { GraduationCap, LogOut, ArrowLeft, Users, DollarSign, ClipboardCheck, FileText } from "lucide-react";
+import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { format, startOfMonth, endOfMonth, parseISO } from "date-fns";
 
@@ -150,7 +151,7 @@ function AttendanceReports() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div>
           <Label>Class</Label>
           <Select value={classId} onValueChange={setClassId}>
@@ -165,6 +166,15 @@ function AttendanceReports() {
             <SelectContent>{MONTHS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        {classId && summary.length > 0 && (
+          <ExportButtons
+            data={summary.map((s) => ({
+              student_name: s.full_name, present_count: s.present, absent_count: s.absent,
+              late_count: s.late, total_days: s.total, attendance_percentage: `${s.pct}%`,
+            }))}
+            filename="attendance-report"
+          />
+        )}
       </div>
       {classId ? (
         <Card>
@@ -261,7 +271,16 @@ function ExamPerformanceReports() {
             <SelectTrigger className="w-[180px]"><SelectValue placeholder="Select class" /></SelectTrigger>
             <SelectContent>{classes?.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
+        {summary && (
+          <ExportButtons
+            data={summary.students.map((s) => ({
+              student_name: s.name, total_marks: s.total, max_marks: s.max,
+              percentage: `${s.pct}%`, result: s.pct >= 40 ? "Pass" : "Fail",
+            }))}
+            filename="exam-results"
+          />
+        )}
+      </div>
         <div>
           <Label>Exam</Label>
           <Select value={examId} onValueChange={setExamId}>
@@ -386,6 +405,14 @@ function FinancialReports() {
             <SelectContent>{MONTHS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        <ExportButtons
+          data={dueList.map((sf: any) => ({
+            student_name: sf.students?.full_name, class: sf.students?.classes?.name,
+            fee_type: sf.fee_types?.fee_name, total_amount: sf.total_amount,
+            paid_amount: sf.paid_amount, remaining_amount: sf.remaining_amount,
+          }))}
+          filename="fee-report"
+        />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Plus, Pencil, Trash2, Loader2, Save, FileText, ClipboardList, Award,
 } from "lucide-react";
+import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
@@ -564,6 +565,19 @@ export default function ExamsManagement() {
                       </SelectContent>
                     </Select>
                   </div>
+                  {resultData.length > 0 && (
+                    <ExportButtons
+                      data={resultData.flatMap((s: any) =>
+                        s.subjects.map((sub: any) => ({
+                          student_name: s.full_name, exam_name: resultExam?.exam_name || "",
+                          class: classNameFor(resultExam?.class_id || ""), subject: sub.subject_name,
+                          marks_obtained: sub.marks_obtained, percentage: sub.percentage,
+                          grade: sub.grade,
+                        }))
+                      )}
+                      filename="exam-results"
+                    />
+                  )}
                 </div>
               </CardContent>
             </Card>

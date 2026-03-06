@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Loader2, CalendarIcon, Save, ClipboardCheck, Users,
 } from "lucide-react";
+import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isWeekend } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -632,8 +633,23 @@ export default function AttendanceManagement() {
 
             {reportClass && (
               <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="text-base">Monthly Attendance — {format(reportMonth, "MMMM yyyy")}</CardTitle>
+                  <ExportButtons
+                    data={monthlyData.map((s) => {
+                      const pct = s.total > 0 ? Math.round(((s.present + s.late) / s.total) * 100) : 0;
+                      return {
+                        student_name: s.full_name,
+                        class: classes.find((c) => c.id === reportClass)?.name || "",
+                        month: format(reportMonth, "MMMM yyyy"),
+                        present_count: s.present,
+                        absent_count: s.absent,
+                        late_count: s.late,
+                        attendance_percentage: `${pct}%`,
+                      };
+                    })}
+                    filename="attendance-report"
+                  />
                 </CardHeader>
                 <CardContent>
                   {loadingReport ? (

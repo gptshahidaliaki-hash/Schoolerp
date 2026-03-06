@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { GraduationCap, LogOut, ArrowLeft, Plus, Pencil, Trash2, DollarSign } from "lucide-react";
+import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
@@ -346,6 +347,15 @@ function PaymentsTab() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-semibold text-foreground">Payment History</h3>
+        <div className="flex items-center gap-2">
+          <ExportButtons
+            data={(payments ?? []).map((p: any) => ({
+              payment_date: p.payment_date, student_name: p.students?.full_name,
+              fee_type: p.fee_types?.fee_name, amount_paid: p.amount_paid,
+              payment_method: p.payment_method,
+            }))}
+            filename="payments"
+          />
         <Dialog open={payOpen} onOpenChange={setPayOpen}>
           <DialogTrigger asChild><Button size="sm"><DollarSign className="h-4 w-4 mr-1" /> Record Payment</Button></DialogTrigger>
           <DialogContent>
@@ -381,6 +391,7 @@ function PaymentsTab() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
       <Card>
         <Table>

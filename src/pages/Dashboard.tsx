@@ -75,6 +75,7 @@ export default function Dashboard() {
             <DashCard icon={FileText} title="Exams & Results" desc="Exams, marks & report cards" onClick={() => navigate("/exams")} />
             <DashCard icon={DollarSign} title="Fees & Finance" desc="Fee structure & payments" onClick={() => navigate("/fees")} />
             <DashCard icon={BarChart3} title="Reports" desc="Analytics & summaries" onClick={() => navigate("/reports")} />
+            <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
           </div>
         )}
