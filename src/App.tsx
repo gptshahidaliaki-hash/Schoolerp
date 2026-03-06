@@ -17,6 +17,7 @@ import AttendanceManagement from "./pages/AttendanceManagement";
 import ExamsManagement from "./pages/ExamsManagement";
 import FeesManagement from "./pages/FeesManagement";
 import ReportsAnalytics from "./pages/ReportsAnalytics";
+import ParentPortal from "./pages/ParentPortal";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -110,6 +111,14 @@ const App = () => (
                 element={
                   <ProtectedRoute allowedRoles={["admin"]}>
                     <ReportsAnalytics />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/parent"
+                element={
+                  <ProtectedRoute allowedRoles={["parent"]}>
+                    <ParentPortal />
                   </ProtectedRoute>
                 }
               />
