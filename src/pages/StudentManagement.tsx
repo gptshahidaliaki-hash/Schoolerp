@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Plus, Pencil, Trash2, GraduationCap, Loader2, Search, Eye, Upload, X, FileText,
 } from "lucide-react";
+import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 
 interface ClassItem {
@@ -302,9 +303,22 @@ export default function StudentManagement() {
             <GraduationCap className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">Student Management</h1>
           </div>
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Add Student
-          </Button>
+          <div className="flex items-center gap-2">
+            <ExportButtons
+              data={filtered.map((s) => ({
+                student_name: s.full_name,
+                class: s.class_name || "",
+                section: s.section_name || "",
+                gender: s.gender,
+                parent: s.parent_name || "",
+                phone: s.phone || "",
+              }))}
+              filename="students"
+            />
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Add Student
+            </Button>
+          </div>
         </div>
       </header>
 
