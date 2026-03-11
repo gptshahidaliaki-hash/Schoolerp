@@ -167,9 +167,12 @@ export default function SchoolSettings() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="SAR">SAR (ريال)</SelectItem>
+                    <SelectItem value="AED">AED (درهم)</SelectItem>
                     <SelectItem value="USD">USD ($)</SelectItem>
-                    <SelectItem value="EUR">EUR (€)</SelectItem>
+                    <SelectItem value="PKR">PKR (₨)</SelectItem>
+                    <SelectItem value="INR">INR (₹)</SelectItem>
                     <SelectItem value="GBP">GBP (£)</SelectItem>
+                    <SelectItem value="EUR">EUR (€)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
