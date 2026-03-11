@@ -20,6 +20,7 @@ import ReportsAnalytics from "./pages/ReportsAnalytics";
 import ParentPortal from "./pages/ParentPortal";
 import ImportStudents from "./pages/ImportStudents";
 import HelpGuide from "./pages/HelpGuide";
+import TimetableManagement from "./pages/TimetableManagement";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
