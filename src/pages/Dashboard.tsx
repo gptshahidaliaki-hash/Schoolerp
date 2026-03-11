@@ -75,6 +75,7 @@ export default function Dashboard() {
             <DashCard icon={FileText} title="Exams & Results" desc="Exams, marks & report cards" onClick={() => navigate("/exams")} />
             <DashCard icon={DollarSign} title="Fees & Finance" desc="Fee structure & payments" onClick={() => navigate("/fees")} />
             <DashCard icon={BarChart3} title="Reports" desc="Analytics & summaries" onClick={() => navigate("/reports")} />
+            <DashCard icon={Calendar} title="Timetable" desc="Periods, schedules & substitutions" onClick={() => navigate("/timetable")} />
             <DashCard icon={Upload} title="Import Students" desc="Bulk import from Excel/CSV" onClick={() => navigate("/import")} />
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />

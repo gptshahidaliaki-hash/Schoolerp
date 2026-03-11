@@ -134,6 +134,14 @@ const App = () => (
                 }
               />
               <Route
+                path="/timetable"
+                element={
+                  <ProtectedRoute allowedRoles={["admin", "teacher"]}>
+                    <TimetableManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/guide"
                 element={
                   <ProtectedRoute>
