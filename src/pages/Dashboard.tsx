@@ -84,9 +84,13 @@ export default function Dashboard() {
         )}
 
         {role === "teacher" && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <DashCard icon={Calendar} title="My Schedule" desc="Today's timetable & substitutions" onClick={() => navigate("/timetable")} />
+            <DashCard icon={ClipboardCheck} title="Attendance" desc="Mark student attendance" onClick={() => navigate("/attendance")} />
+            <DashCard icon={FileText} title="Exams & Results" desc="Enter marks for your classes" onClick={() => navigate("/exams")} />
             <DashCard icon={BookOpen} title="My Classes" desc="View assigned classes" />
             <DashCard icon={GraduationCap} title="Students" desc="View student records" />
+            <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>
         )}
 

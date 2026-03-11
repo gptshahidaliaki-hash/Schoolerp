@@ -97,9 +97,30 @@ export function ClassTimetableTab() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      // Check class-period-day conflict
+      const sectionFilter = sectionId || null;
+      let conflictQ = supabase.from("timetable").select("id")
+        .eq("class_id", classId)
+        .eq("period_id", form.period_id)
+        .eq("day_of_week", form.day_of_week);
+      if (sectionFilter) conflictQ = conflictQ.eq("section_id", sectionFilter);
+      const { data: classConflict } = await conflictQ;
+      if (classConflict && classConflict.length > 0) {
+        throw new Error("This class already has a subject assigned in this period and day.");
+      }
+
+      // Check teacher schedule conflict
+      const { data: teacherConflict } = await supabase.from("timetable").select("id")
+        .eq("teacher_id", form.teacher_id)
+        .eq("period_id", form.period_id)
+        .eq("day_of_week", form.day_of_week);
+      if (teacherConflict && teacherConflict.length > 0) {
+        throw new Error("This teacher is already assigned to another class in this period and day.");
+      }
+
       const payload = {
         class_id: classId,
-        section_id: sectionId || null,
+        section_id: sectionFilter,
         subject_id: form.subject_id,
         teacher_id: form.teacher_id,
         period_id: form.period_id,
