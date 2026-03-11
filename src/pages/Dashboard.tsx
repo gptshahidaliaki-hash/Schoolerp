@@ -3,7 +3,7 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 const roleConfig = {
