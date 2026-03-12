@@ -1,568 +1,317 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useSchoolSettings } from "@/hooks/useSchoolSettings";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  ArrowLeft, GraduationCap, Users, BookOpen, UserCheck, Settings,
-  Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload,
-  ArrowRight, CheckCircle2, Monitor, Shield, Download, Eye,
-  LogIn, UserPlus, Search, PenLine, Printer, ChevronRight,
-  Layers, CalendarDays, CircleDot, Workflow, Star
+  Settings, UserCheck, Layers, Library, GraduationCap,
+  ClipboardCheck, FileText, DollarSign, BarChart3, Users,
+  Upload, Download, CalendarDays, ArrowRight, Clock, BookOpen
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import GuideHeader from "@/components/guide/GuideHeader";
+import GuideHero from "@/components/guide/GuideHero";
+import SystemOverviewSection from "@/components/guide/SystemOverviewSection";
+import ModuleGuideSection, { type ModuleItem } from "@/components/guide/ModuleGuideSection";
+import WorkflowSection from "@/components/guide/WorkflowSection";
+import ImportExportSection from "@/components/guide/ImportExportSection";
+import TimetableSubstituteGuide from "@/components/guide/TimetableSubstituteGuide";
+import RoleAccessSection from "@/components/guide/RoleAccessSection";
+import GuideFooter from "@/components/guide/GuideFooter";
 
-const steps = [
+const modules: ModuleItem[] = [
   {
     number: 1,
-    title: "Login to System",
-    description: "Open the application and sign in with your admin credentials. Each user role (Admin, Teacher, Student, Parent) has different access levels.",
-    icon: LogIn,
-    color: "bg-primary/10 text-primary",
-    details: [
-      "Go to the login page",
-      "Enter your email and password",
-      "You will be redirected to the Dashboard based on your role"
-    ]
+    title: "School Settings & Theme",
+    purpose: "Configure your school identity — name, logo, contact details, currency, language, academic year, and theme. These settings appear across all modules.",
+    icon: Settings,
+    route: "/settings",
+    steps: [
+      "Go to Settings page",
+      "Enter school name, phone, email, and address",
+      "Upload your school logo",
+      "Select currency (SAR, AED, USD, PKR, INR, GBP, EUR)",
+      "Choose language and academic year",
+      "Select light or dark theme",
+    ],
+    example: "Admin sets school name to 'Al-Noor Academy', currency to SAR, and academic year to 2025-2026.",
+    roles: ["Admin"],
   },
   {
     number: 2,
-    title: "Setup School Settings",
-    description: "Configure your school name, contact details, language, currency, academic year, and theme from the Settings page.",
-    icon: Settings,
-    color: "bg-primary/10 text-primary",
-    route: "/settings",
-    details: [
-      "Set your school name and logo",
-      "Add phone, email, and address",
-      "Choose language (Arabic/English) and currency",
-      "Select academic year and theme"
-    ]
+    title: "User Management",
+    purpose: "Create and manage accounts for teachers, staff, and parents. Assign roles to control what each user can access.",
+    icon: UserCheck,
+    route: "/users",
+    steps: [
+      "Go to User Management page",
+      "Click 'Add User' to create a new account",
+      "Enter full name, email, and password",
+      "Assign a role: Admin, Teacher, Student, or Parent",
+      "Edit or delete existing users as needed",
+    ],
+    example: "Admin creates a teacher account for Ahmed (ahmed@school.com) with the Teacher role.",
+    roles: ["Admin"],
   },
   {
     number: 3,
-    title: "Manage Users & Roles",
-    description: "Create accounts for teachers, students, and parents. Assign roles to control what each user can see and do.",
-    icon: UserCheck,
-    color: "bg-primary/10 text-primary",
-    route: "/users",
-    details: [
-      "Add new users (teachers, staff)",
-      "Assign roles: Admin, Teacher, Student, Parent",
-      "Each role has specific permissions"
-    ]
+    title: "Student Management & Admission",
+    purpose: "Register students with full personal details, assign them to classes and sections, link to parent accounts, and manage student documents.",
+    icon: GraduationCap,
+    route: "/students",
+    steps: [
+      "Go to Student Management page",
+      "Click 'Add Student' and fill in details (name, gender, DOB, address)",
+      "Select the class and section for enrollment",
+      "Link the student to a parent account (optional)",
+      "Upload student documents (ID, certificates) if needed",
+      "Use search and filters to find students quickly",
+    ],
+    example: "Admin registers student 'Fatima Ali' in Grade 3, Section A, linked to parent account 'Mr. Ali'.",
+    roles: ["Admin", "Teacher (view only)"],
   },
   {
     number: 4,
-    title: "Create Classes & Sections",
-    description: "Set up your school's class structure. Create classes (e.g., Grade 1, Grade 2) and divide them into sections (A, B, C).",
+    title: "Classes & Sections",
+    purpose: "Set up your school's class structure. Create grade levels and divide them into sections.",
     icon: Layers,
-    color: "bg-primary/10 text-primary",
     route: "/classes",
-    details: [
-      "Add classes like Grade 1, Grade 2, etc.",
-      "Create sections within each class",
-      "Set gender type for each class/section"
-    ]
+    steps: [
+      "Go to Classes Management page",
+      "Click 'Add Class' (e.g., Grade 1, Grade 2)",
+      "Set gender type for the class",
+      "Add sections within each class (A, B, C)",
+      "Edit or delete classes and sections as needed",
+    ],
+    example: "Admin creates 'Grade 5' with sections A (Boys) and B (Girls).",
+    roles: ["Admin"],
   },
   {
     number: 5,
-    title: "Add Subjects & Assign Teachers",
-    description: "Create subjects for each class and assign teachers to them.",
+    title: "Subjects & Teacher Assignment",
+    purpose: "Create subjects for each class and assign teachers to teach specific subjects.",
     icon: Library,
-    color: "bg-primary/10 text-primary",
     route: "/subjects",
-    details: [
-      "Add subjects like Math, Science, English",
-      "Link subjects to specific classes",
-      "Assign teachers to subjects"
-    ]
+    steps: [
+      "Go to Subjects Management page",
+      "Click 'Add Subject' and select the class",
+      "Enter subject name (e.g., Mathematics, Science)",
+      "Assign a teacher to each subject",
+      "View all subject-teacher assignments",
+    ],
+    example: "Admin adds 'Mathematics' to Grade 3 and assigns Teacher Ahmed to teach it.",
+    roles: ["Admin"],
   },
   {
     number: 6,
-    title: "Register Students",
-    description: "Add students one by one or import them in bulk using Excel/CSV files.",
-    icon: GraduationCap,
-    color: "bg-primary/10 text-primary",
-    route: "/students",
-    details: [
-      "Add students manually with full details",
-      "Or use Import to upload Excel/CSV file",
-      "Assign students to classes and sections",
-      "Link students to parent accounts"
-    ]
+    title: "Attendance Management",
+    purpose: "Mark daily attendance for students and staff. Track present, absent, and late status with monthly summaries.",
+    icon: ClipboardCheck,
+    route: "/attendance",
+    steps: [
+      "Go to Attendance Management page",
+      "Select the date and class/section",
+      "Mark each student as Present, Absent, or Late",
+      "Switch to Staff Attendance tab for teacher/staff attendance",
+      "View monthly attendance summaries and percentages",
+      "Export attendance data to Excel",
+    ],
+    example: "Teacher marks Grade 2A attendance for Monday — 25 Present, 3 Absent, 2 Late.",
+    roles: ["Admin", "Teacher"],
   },
   {
     number: 7,
-    title: "Track Attendance",
-    description: "Mark daily attendance for students and staff. View monthly summaries and attendance percentages.",
-    icon: ClipboardCheck,
-    color: "bg-primary/10 text-primary",
-    route: "/attendance",
-    details: [
-      "Select class and date",
-      "Mark Present, Absent, or Late",
-      "View attendance reports by month",
-      "Export attendance data"
-    ]
+    title: "Exams & Results",
+    purpose: "Create exams, add subjects, enter student marks, and auto-calculate grades and percentages for report cards.",
+    icon: FileText,
+    route: "/exams",
+    steps: [
+      "Go to Exams Management page",
+      "Click 'Create Exam' — enter exam name, class, and dates",
+      "Add subjects to the exam with maximum marks",
+      "Enter marks for each student in each subject",
+      "System auto-calculates percentage and grade",
+      "View results summary for the class",
+    ],
+    example: "Admin creates 'Midterm Exam' for Grade 4. Teacher enters Math marks: Fatima 85/100, Omar 72/100.",
+    roles: ["Admin", "Teacher"],
   },
   {
     number: 8,
-    title: "Manage Exams & Results",
-    description: "Create exams, enter marks for each subject, and generate report cards with grades and percentages.",
-    icon: FileText,
-    color: "bg-primary/10 text-primary",
-    route: "/exams",
-    details: [
-      "Create exams (Midterm, Final, etc.)",
-      "Add subjects to each exam",
-      "Enter student marks",
-      "Auto-calculate grades and percentages"
-    ]
+    title: "Fees & Finance",
+    purpose: "Set up fee structures by class, track payments, and monitor outstanding balances. Currency follows school settings.",
+    icon: DollarSign,
+    route: "/fees",
+    steps: [
+      "Go to Fees Management page",
+      "Create fee types (Tuition, Transport, Lab Fee) for each class",
+      "Set fee amounts and frequency (Monthly, Yearly, One-time)",
+      "Assign fees to students",
+      "Record payments as students pay",
+      "Track paid vs. remaining amounts",
+      "Export fee reports to Excel",
+    ],
+    example: "Admin creates 'Tuition Fee' of 5,000 SAR for Grade 3. Records payment of 2,500 SAR from student Fatima.",
+    roles: ["Admin"],
   },
   {
     number: 9,
-    title: "Fees & Payments",
-    description: "Set up fee structures, track payments, and monitor outstanding balances for each student.",
-    icon: DollarSign,
-    color: "bg-primary/10 text-primary",
-    route: "/fees",
-    details: [
-      "Create fee types (Tuition, Transport, etc.)",
-      "Assign fees to classes",
-      "Record student payments",
-      "Track paid and remaining amounts"
-    ]
+    title: "Reports & Analytics",
+    purpose: "View comprehensive reports on attendance, academic performance, and fee collection with visual charts.",
+    icon: BarChart3,
+    route: "/reports",
+    steps: [
+      "Go to Reports & Analytics page",
+      "Select report type: Attendance, Academic, or Financial",
+      "Filter by class, section, date range",
+      "View charts and summary statistics",
+      "Export any report as Excel or CSV",
+    ],
+    example: "Admin generates attendance report for October — sees 92% average attendance across all classes.",
+    roles: ["Admin"],
   },
   {
     number: 10,
-    title: "Reports & Analytics",
-    description: "View comprehensive reports on attendance, academic performance, and financial summaries.",
-    icon: BarChart3,
-    color: "bg-primary/10 text-primary",
-    route: "/reports",
-    details: [
-      "Attendance summary reports",
-      "Exam performance analytics",
-      "Fee collection reports",
-      "Export reports as Excel or CSV"
-    ]
+    title: "Parent Portal",
+    purpose: "Parents log in to view their children's attendance, exam results, and fee status. All data is read-only.",
+    icon: Users,
+    route: "/parent",
+    steps: [
+      "Parent logs in with their account",
+      "Dashboard shows linked children",
+      "Click on a child to view their details",
+      "View attendance records and summary",
+      "Check exam results, grades, and percentages",
+      "Monitor fee payment status and balance",
+    ],
+    example: "Parent Mr. Ali logs in and sees his daughter Fatima's attendance (95%) and Midterm results (85% average).",
+    roles: ["Parent", "Admin"],
   },
   {
     number: 11,
-    title: "Parent Portal",
-    description: "Parents can log in to view their children's attendance, exam results, and fee status — all read-only.",
-    icon: Users,
-    color: "bg-primary/10 text-primary",
-    route: "/parent",
-    details: [
-      "Parents see only their own children",
-      "View attendance records",
-      "Check exam results and grades",
-      "Monitor fee payments"
-    ]
+    title: "Excel Export",
+    purpose: "Download data from any module as Excel or CSV files for offline records and reporting.",
+    icon: Download,
+    route: undefined,
+    steps: [
+      "Navigate to any data page (Students, Attendance, Exams, Fees)",
+      "Click the 'Export Excel' or 'Export CSV' button",
+      "The file downloads automatically",
+      "Open in Excel, Google Sheets, or any spreadsheet app",
+    ],
+    example: "Admin exports Grade 3 student list to Excel — gets a file with names, classes, parent info, and contact details.",
+    roles: ["Admin"],
   },
   {
     number: 12,
-    title: "Bulk Import Students",
-    description: "Save time by uploading student data in bulk using an Excel or CSV template.",
+    title: "Excel Import (Bulk Students)",
+    purpose: "Save time by uploading student data in bulk using an Excel or CSV template instead of adding one by one.",
     icon: Upload,
-    color: "bg-primary/10 text-primary",
     route: "/import",
-    details: [
-      "Download the import template",
-      "Fill in student data in Excel",
-      "Upload the file",
-      "Preview, validate, and import"
-    ]
-  },
-];
-
-const roleAccess = [
-  {
-    role: "Admin",
-    icon: Shield,
-    badge: "Full Access",
-    access: ["All modules", "User management", "Settings", "Reports", "Export data", "Import students"],
+    steps: [
+      "Go to Import Students page",
+      "Download the template file",
+      "Fill in student data in Excel (name, gender, class, section, DOB)",
+      "Upload the completed file",
+      "Preview the data and check for errors",
+      "Click Import to add all students",
+    ],
+    example: "Admin downloads template, fills in 50 students, uploads the file, and imports them all in one click.",
+    roles: ["Admin"],
   },
   {
-    role: "Teacher",
+    number: 13,
+    title: "Timetable Management",
+    purpose: "Create school periods and build a weekly timetable for each class and section with conflict detection.",
+    icon: CalendarDays,
+    route: "/timetable",
+    steps: [
+      "Go to Timetable → Period Setup tab",
+      "Create periods with start and end times",
+      "Go to Class Timetable tab",
+      "Select class and section",
+      "For each day and period, assign subject and teacher",
+      "System prevents schedule conflicts automatically",
+      "View the complete weekly grid",
+    ],
+    example: "Admin creates 8 periods. Assigns Math (Ahmed) to Grade 1A Monday Period 1, Science (Sara) to Period 2.",
+    roles: ["Admin", "Teacher (view only)"],
+  },
+  {
+    number: 14,
+    title: "Teacher Substitution",
+    purpose: "Assign substitute teachers when the regular teacher is absent. Substitution applies only for the selected date.",
+    icon: ArrowRight,
+    route: "/timetable",
+    steps: [
+      "Go to Timetable → Substitution tab",
+      "Select the date of absence",
+      "Choose class, section, subject, and period",
+      "Select the absent teacher (original)",
+      "Choose the substitute teacher",
+      "Add notes if needed",
+      "Save — the regular timetable stays unchanged",
+    ],
+    example: "Ahmed is sick. Admin assigns Saad to cover Math for Grade 1A, Period 2, on March 12.",
+    roles: ["Admin"],
+  },
+  {
+    number: 15,
+    title: "Teacher Daily Schedule",
+    purpose: "Teachers see their personalized schedule for today, including regular classes and any substitution assignments.",
+    icon: Clock,
+    route: "/timetable",
+    steps: [
+      "Teacher opens the Timetable page",
+      "Goes to 'My Schedule' tab",
+      "Sees today's classes listed by period",
+      "Regular classes appear normally",
+      "Substitution classes show a 'Substitute' badge",
+      "Schedule updates automatically when substitutions are assigned",
+    ],
+    example: "Teacher Saad opens My Schedule and sees Period 2: Math, Grade 1A (Substitute) alongside his regular classes.",
+    roles: ["Teacher", "Admin"],
+  },
+  {
+    number: 16,
+    title: "Teaching History",
+    purpose: "Track all teaching activity for auditing. Shows every class taught with date, subject, period, and status.",
     icon: BookOpen,
-    badge: "Limited Access",
-    access: ["View assigned classes", "Mark attendance", "Enter exam marks", "View student records"],
-  },
-  {
-    role: "Student",
-    icon: GraduationCap,
-    badge: "View Only",
-    access: ["View enrolled classes", "Check grades & results", "View attendance"],
-  },
-  {
-    role: "Parent",
-    icon: Users,
-    badge: "View Only",
-    access: ["View children's data", "Attendance records", "Exam results", "Fee status"],
+    route: "/timetable",
+    steps: [
+      "Go to Timetable → Teaching History tab",
+      "Admin sees all teachers' history",
+      "Teachers see only their own records",
+      "Each record shows: teacher, date, class, subject, period, status",
+      "Status is 'Normal' for regular classes or 'Substitute' for cover assignments",
+      "Use filters to search by date or teacher",
+    ],
+    example: "Admin reviews March history — sees Ahmed taught 45 classes (Normal) and Saad covered 3 classes (Substitute).",
+    roles: ["Admin", "Teacher (own history)"],
   },
 ];
 
 export default function HelpGuide() {
-  const { signOut } = useAuth();
   const { settings } = useSchoolSettings();
-  const navigate = useNavigate();
   const schoolName = settings?.school_name || "School ERP";
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card sticky top-0 z-10">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <GraduationCap className="h-6 w-6 text-primary" />
-            <h1 className="text-lg font-semibold text-foreground">{schoolName} — User Guide</h1>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
-            Go to Dashboard
-          </Button>
-        </div>
-      </header>
+      <GuideHeader schoolName={schoolName} />
 
       <div className="mx-auto max-w-5xl px-6 py-8 space-y-12">
-
-        {/* Hero Section */}
-        <section className="text-center space-y-4 py-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-primary/10 mb-4">
-            <GraduationCap className="h-10 w-10 text-primary" />
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground">
-            How to Use {schoolName}
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            A complete step-by-step guide to manage your school — from setup to daily operations. Follow these steps in order for the best experience.
-          </p>
-        </section>
-
+        <GuideHero schoolName={schoolName} />
         <Separator />
-
-        {/* Quick Overview - System Flow */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-bold text-foreground">System Overview</h3>
-            <p className="text-muted-foreground">How the system works from start to finish</p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: Settings, label: "1. Setup", sub: "School, Classes, Subjects" },
-              { icon: UserPlus, label: "2. Register", sub: "Users, Students, Parents" },
-              { icon: PenLine, label: "3. Operate", sub: "Attendance, Exams, Fees" },
-              { icon: BarChart3, label: "4. Analyze", sub: "Reports & Export" },
-            ].map((item, i) => (
-              <Card key={i} className="text-center border-2 border-border hover:border-primary/30 transition-colors">
-                <CardContent className="pt-6 pb-4 space-y-3">
-                  <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary/10">
-                    <item.icon className="h-7 w-7 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-foreground text-lg">{item.label}</p>
-                    <p className="text-sm text-muted-foreground">{item.sub}</p>
-                  </div>
-                  {i < 3 && (
-                    <div className="hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2">
-                      <ArrowRight className="h-5 w-5 text-muted-foreground" />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
+        <SystemOverviewSection />
         <Separator />
-
-        {/* Step-by-Step Guide */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-bold text-foreground">Step-by-Step Guide</h3>
-            <p className="text-muted-foreground">Follow these steps to set up and use your school management system</p>
-          </div>
-
-          <div className="space-y-4">
-            {steps.map((step) => (
-              <Card
-                key={step.number}
-                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer group"
-                onClick={() => step.route && navigate(step.route)}
-              >
-                <CardContent className="p-0">
-                  <div className="flex items-start gap-4 p-6">
-                    {/* Step Number */}
-                    <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-primary text-primary-foreground font-bold text-lg">
-                      {step.number}
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${step.color}`}>
-                          <step.icon className="h-4 w-4" />
-                        </div>
-                        <h4 className="text-lg font-semibold text-foreground">{step.title}</h4>
-                        {step.route && (
-                          <Badge variant="outline" className="text-xs">
-                            {step.route}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground">{step.description}</p>
-
-                      {/* Detail bullets */}
-                      <div className="grid gap-1.5 sm:grid-cols-2">
-                        {step.details.map((detail, i) => (
-                          <div key={i} className="flex items-center gap-2 text-sm text-foreground">
-                            <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
-                            <span>{detail}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Arrow */}
-                    {step.route && (
-                      <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
+        <ModuleGuideSection modules={modules} />
         <Separator />
-
-        {/* Role Access Matrix */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-bold text-foreground">User Roles & Access</h3>
-            <p className="text-muted-foreground">Each role has different permissions in the system</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {roleAccess.map((r) => (
-              <Card key={r.role} className="hover:shadow-md transition-shadow">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
-                        <r.icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <CardTitle className="text-lg">{r.role}</CardTitle>
-                    </div>
-                    <Badge variant="secondary">{r.badge}</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {r.access.map((item, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-foreground">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-primary flex-shrink-0" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
+        <WorkflowSection />
         <Separator />
-
-        {/* Data Flow Diagram */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-bold text-foreground">How Data Flows</h3>
-            <p className="text-muted-foreground">Understanding how different modules connect together</p>
-          </div>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="space-y-6">
-                {/* Row 1: Foundation */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Foundation Setup</p>
-                  <div className="flex flex-wrap gap-3">
-                    {[
-                      { icon: Settings, label: "School Settings" },
-                      { icon: Layers, label: "Classes & Sections" },
-                      { icon: Library, label: "Subjects" },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary/5 border border-primary/20">
-                        <item.icon className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium text-foreground">{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex justify-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-px h-4 bg-border" />
-                    <ArrowRight className="h-4 w-4 text-muted-foreground rotate-90" />
-                    <div className="w-px h-4 bg-border" />
-                  </div>
-                </div>
-
-                {/* Row 2: People */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">People Registration</p>
-                  <div className="flex flex-wrap gap-3">
-                    {[
-                      { icon: UserCheck, label: "Users & Roles" },
-                      { icon: GraduationCap, label: "Students" },
-                      { icon: Users, label: "Parents" },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-secondary border border-border">
-                        <item.icon className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium text-foreground">{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex justify-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-px h-4 bg-border" />
-                    <ArrowRight className="h-4 w-4 text-muted-foreground rotate-90" />
-                    <div className="w-px h-4 bg-border" />
-                  </div>
-                </div>
-
-                {/* Row 3: Daily Operations */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Daily Operations</p>
-                  <div className="flex flex-wrap gap-3">
-                    {[
-                      { icon: ClipboardCheck, label: "Attendance" },
-                      { icon: FileText, label: "Exams & Marks" },
-                      { icon: DollarSign, label: "Fee Collection" },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent border border-border">
-                        <item.icon className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium text-foreground">{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex justify-center">
-                  <div className="flex flex-col items-center">
-                    <div className="w-px h-4 bg-border" />
-                    <ArrowRight className="h-4 w-4 text-muted-foreground rotate-90" />
-                    <div className="w-px h-4 bg-border" />
-                  </div>
-                </div>
-
-                {/* Row 4: Output */}
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Reports & Output</p>
-                  <div className="flex flex-wrap gap-3">
-                    {[
-                      { icon: BarChart3, label: "Reports & Analytics" },
-                      { icon: Download, label: "Excel / CSV Export" },
-                      { icon: Eye, label: "Parent Portal" },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-muted border border-border">
-                        <item.icon className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium text-foreground">{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
+        <ImportExportSection />
         <Separator />
-
-        {/* Export Features */}
-        <section className="space-y-6">
-          <div className="text-center space-y-2">
-            <h3 className="text-2xl font-bold text-foreground">Export & Import Features</h3>
-            <p className="text-muted-foreground">Easily move data in and out of the system</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
-                    <Download className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Export Data</CardTitle>
-                    <CardDescription>Download data as Excel or CSV</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {["Student records", "Attendance reports", "Exam results", "Fee & payment data"].map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm text-foreground">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary flex-shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
-                    <Upload className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">Import Students</CardTitle>
-                    <CardDescription>Upload Excel/CSV to add students</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {["Download template first", "Fill student data in Excel", "Upload & preview data", "Validate & import"].map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm text-foreground">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary flex-shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
+        <TimetableSubstituteGuide />
         <Separator />
-
-        {/* Quick Start CTA */}
-        <section className="text-center py-8 space-y-4">
-          <Star className="h-8 w-8 text-primary mx-auto" />
-          <h3 className="text-2xl font-bold text-foreground">Ready to Get Started?</h3>
-          <p className="text-muted-foreground max-w-lg mx-auto">
-            Begin by configuring your school settings, then add classes and students. The system will guide you through each step.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Button onClick={() => navigate("/dashboard")}>
-              <Monitor className="mr-2 h-4 w-4" />
-              Go to Dashboard
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/settings")}>
-              <Settings className="mr-2 h-4 w-4" />
-              Open Settings
-            </Button>
-          </div>
-        </section>
+        <RoleAccessSection />
+        <Separator />
+        <GuideFooter />
       </div>
     </main>
   );
