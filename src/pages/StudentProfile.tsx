@@ -51,87 +51,72 @@ export default function StudentProfile() {
       setStudent(s);
 
       // Class & Section names
-      const promises: Promise<any>[] = [];
       if (s.class_id) {
-        promises.push(supabase.from("classes").select("name").eq("id", s.class_id).single().then(r => setClassName(r.data?.name || "")));
+        const r = await supabase.from("classes").select("name").eq("id", s.class_id).single();
+        setClassName(r.data?.name || "");
       }
       if (s.section_id) {
-        promises.push(supabase.from("sections").select("name").eq("id", s.section_id).single().then(r => setSectionName(r.data?.name || "")));
+        const r = await supabase.from("sections").select("name").eq("id", s.section_id).single();
+        setSectionName(r.data?.name || "");
       }
 
       // Parent info
       if (s.parent_id) {
-        promises.push(
-          supabase.from("profiles").select("full_name, national_id, email").eq("user_id", s.parent_id).single()
-            .then(r => setParentInfo(r.data))
-        );
+        const r = await supabase.from("profiles").select("full_name, national_id, email").eq("user_id", s.parent_id).single();
+        setParentInfo(r.data);
         // Siblings
-        promises.push(
-          supabase.from("students").select("id, full_name, class_id").eq("parent_id", s.parent_id).neq("id", id!)
-            .then(async (r) => {
-              const sibs = r.data || [];
-              if (sibs.length > 0) {
-                const classIds = [...new Set(sibs.map(s => s.class_id).filter(Boolean))];
-                const { data: cls } = await supabase.from("classes").select("id, name").in("id", classIds as string[]);
-                const clsMap = new Map(cls?.map(c => [c.id, c.name]) || []);
-                setSiblings(sibs.map(s => ({ ...s, class_name: clsMap.get(s.class_id!) || "" })));
-              }
-            })
-        );
+        const sibRes = await supabase.from("students").select("id, full_name, class_id").eq("parent_id", s.parent_id).neq("id", id!);
+        const sibs = sibRes.data || [];
+        if (sibs.length > 0) {
+          const classIds = [...new Set(sibs.map(sb => sb.class_id).filter(Boolean))];
+          const { data: cls } = await supabase.from("classes").select("id, name").in("id", classIds as string[]);
+          const clsMap = new Map(cls?.map(c => [c.id, c.name]) || []);
+          setSiblings(sibs.map(sb => ({ ...sb, class_name: clsMap.get(sb.class_id!) || "" })));
+        }
       }
 
       // Attendance
-      promises.push(
-        supabase.from("attendance_students").select("status").eq("student_id", id!).then(r => {
-          const records = r.data || [];
-          const present = records.filter(a => a.status === "present").length;
-          const absent = records.filter(a => a.status === "absent").length;
-          const late = records.filter(a => a.status === "late").length;
-          setAttendanceSummary({ present, absent, late, total: records.length });
-        })
-      );
+      const attRes = await supabase.from("attendance_students").select("status").eq("student_id", id!);
+      const records = attRes.data || [];
+      setAttendanceSummary({
+        present: records.filter(a => a.status === "present").length,
+        absent: records.filter(a => a.status === "absent").length,
+        late: records.filter(a => a.status === "late").length,
+        total: records.length,
+      });
 
       // Marks & Exams
-      promises.push(
-        supabase.from("marks").select("marks_obtained, max_marks, grade, exam_id, subject_id").eq("student_id", id!).then(async (r) => {
-          const marks = r.data || [];
-          if (marks.length === 0) { setExamResults([]); return; }
-
-          const examIds = [...new Set(marks.map(m => m.exam_id))];
-          const subjectIds = [...new Set(marks.map(m => m.subject_id))];
-          const [examsRes, subsRes] = await Promise.all([
-            supabase.from("exams").select("id, exam_name").in("id", examIds),
-            supabase.from("subjects").select("id, name").in("id", subjectIds),
-          ]);
-          const examMap = new Map(examsRes.data?.map(e => [e.id, e.exam_name]) || []);
-          const subMap = new Map(subsRes.data?.map(s => [s.id, s.name]) || []);
-
-          const results = marks.map(m => ({
-            exam: examMap.get(m.exam_id) || "",
-            subject: subMap.get(m.subject_id) || "",
-            marks: `${m.marks_obtained}/${m.max_marks}`,
-            grade: m.grade || "—",
-            percentage: m.max_marks > 0 ? Math.round((m.marks_obtained / m.max_marks) * 100) : 0,
-          }));
-          setExamResults(results);
-          setTotalExams(examIds.length);
-          const avg = results.length > 0 ? Math.round(results.reduce((a, r) => a + r.percentage, 0) / results.length) : 0;
-          setAvgMarks(avg);
-        })
-      );
+      const marksRes = await supabase.from("marks").select("marks_obtained, max_marks, grade, exam_id, subject_id").eq("student_id", id!);
+      const marks = marksRes.data || [];
+      if (marks.length > 0) {
+        const examIds = [...new Set(marks.map(m => m.exam_id))];
+        const subjectIds = [...new Set(marks.map(m => m.subject_id))];
+        const [examsRes, subsRes] = await Promise.all([
+          supabase.from("exams").select("id, exam_name").in("id", examIds),
+          supabase.from("subjects").select("id, name").in("id", subjectIds),
+        ]);
+        const examMap = new Map(examsRes.data?.map(e => [e.id, e.exam_name]) || []);
+        const subMap = new Map(subsRes.data?.map(sub => [sub.id, sub.name]) || []);
+        const results = marks.map(m => ({
+          exam: examMap.get(m.exam_id) || "",
+          subject: subMap.get(m.subject_id) || "",
+          marks: `${m.marks_obtained}/${m.max_marks}`,
+          grade: m.grade || "—",
+          percentage: m.max_marks > 0 ? Math.round((m.marks_obtained / m.max_marks) * 100) : 0,
+        }));
+        setExamResults(results);
+        setTotalExams(examIds.length);
+        setAvgMarks(results.length > 0 ? Math.round(results.reduce((a, r) => a + r.percentage, 0) / results.length) : 0);
+      }
 
       // Fees
-      promises.push(
-        supabase.from("student_fees").select("total_amount, paid_amount, remaining_amount").eq("student_id", id!).then(r => {
-          const fees = r.data || [];
-          const total = fees.reduce((a, f) => a + Number(f.total_amount), 0);
-          const paid = fees.reduce((a, f) => a + Number(f.paid_amount), 0);
-          const remaining = fees.reduce((a, f) => a + Number(f.remaining_amount || (f.total_amount - f.paid_amount)), 0);
-          setFeeSummary({ total, paid, remaining });
-        })
-      );
-
-      await Promise.all(promises);
+      const feeRes = await supabase.from("student_fees").select("total_amount, paid_amount, remaining_amount").eq("student_id", id!);
+      const fees = feeRes.data || [];
+      setFeeSummary({
+        total: fees.reduce((a, f) => a + Number(f.total_amount), 0),
+        paid: fees.reduce((a, f) => a + Number(f.paid_amount), 0),
+        remaining: fees.reduce((a, f) => a + Number(f.remaining_amount || (f.total_amount - f.paid_amount)), 0),
+      });
     } finally {
       setLoading(false);
     }
