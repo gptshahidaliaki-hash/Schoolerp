@@ -24,6 +24,9 @@ const TEMPLATE_COLUMNS = [
   "gender",
   "parent_name",
   "parent_phone",
+  "date_of_birth",
+  "admission_date",
+  "status",
 ];
 
 interface ParsedRow {
@@ -33,6 +36,9 @@ interface ParsedRow {
   gender: string;
   parent_name: string;
   parent_phone: string;
+  date_of_birth: string;
+  admission_date: string;
+  status: string;
 }
 
 interface ValidationError {
@@ -93,6 +99,9 @@ export default function ImportStudents() {
         gender: "male",
         parent_name: "Ali Mohammed",
         parent_phone: "0501234567",
+        date_of_birth: "2015-03-15",
+        admission_date: new Date().toISOString().split("T")[0],
+        status: "Active",
       },
     ];
     exportToCSV(templateData, "student_import_template");
@@ -138,6 +147,9 @@ export default function ImportStudents() {
           gender: String(r["gender"] || "male").trim().toLowerCase(),
           parent_name: String(r["parent_name"] || "").trim(),
           parent_phone: String(r["parent_phone"] || "").trim(),
+          date_of_birth: String(r["date_of_birth"] || "").trim(),
+          admission_date: String(r["admission_date"] || "").trim(),
+          status: String(r["status"] || "Active").trim(),
         }));
 
         setParsedData(rows);
@@ -238,6 +250,9 @@ export default function ImportStudents() {
           gender: ["male", "female"].includes(row.gender) ? row.gender : "male",
           parent_id: parentId,
           phone: row.parent_phone || null,
+          date_of_birth: row.date_of_birth || null,
+          admission_date: row.admission_date || new Date().toISOString().split("T")[0],
+          status: ["Active", "Transferred", "Withdrawn", "Graduated", "Suspended"].includes(row.status) ? row.status : "Active",
         });
 
         if (error) throw error;

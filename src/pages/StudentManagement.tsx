@@ -22,26 +22,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
-  ArrowLeft, Plus, Pencil, Trash2, GraduationCap, Loader2, Search, Eye, Upload, X, FileText,
+  ArrowLeft, Plus, Pencil, Trash2, GraduationCap, Loader2, Search, Eye, Upload, X, FileText, Camera,
 } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-interface ClassItem {
-  id: string;
-  name: string;
-}
-
-interface SectionItem {
-  id: string;
-  name: string;
-  class_id: string;
-}
-
-interface ParentUser {
-  user_id: string;
-  full_name: string;
-}
+interface ClassItem { id: string; name: string; }
+interface SectionItem { id: string; name: string; class_id: string; }
+interface ParentUser { user_id: string; full_name: string; }
 
 interface StudentItem {
   id: string;
@@ -54,20 +43,25 @@ interface StudentItem {
   phone: string;
   address: string;
   admission_date: string;
+  status: string;
+  photo_url: string | null;
   created_at: string;
   class_name?: string;
   section_name?: string;
   parent_name?: string;
 }
 
-interface DocItem {
-  id: string;
-  file_name: string;
-  file_url: string;
-  uploaded_at: string;
-}
+interface DocItem { id: string; file_name: string; file_url: string; uploaded_at: string; }
 
 const genderOptions = ["male", "female"];
+const STATUS_OPTIONS = ["Active", "Transferred", "Withdrawn", "Graduated", "Suspended"];
+const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  Active: "default",
+  Transferred: "secondary",
+  Withdrawn: "destructive",
+  Graduated: "outline",
+  Suspended: "destructive",
+};
 
 export default function StudentManagement() {
   const { toast } = useToast();
@@ -80,6 +74,7 @@ export default function StudentManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Active");
 
   // Form state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -93,16 +88,16 @@ export default function StudentManagement() {
   const [formPhone, setFormPhone] = useState("");
   const [formAddress, setFormAddress] = useState("");
   const [formAdmissionDate, setFormAdmissionDate] = useState(new Date().toISOString().split("T")[0]);
+  const [formStatus, setFormStatus] = useState("Active");
+  const [formPhotoFile, setFormPhotoFile] = useState<File | null>(null);
+  const [formPhotoPreview, setFormPhotoPreview] = useState<string | null>(null);
 
   // Profile view
   const [viewStudent, setViewStudent] = useState<StudentItem | null>(null);
   const [viewDocs, setViewDocs] = useState<DocItem[]>([]);
   const [viewDocsLoading, setViewDocsLoading] = useState(false);
 
-  // Delete
   const [deleteStudent, setDeleteStudent] = useState<StudentItem | null>(null);
-
-  // File upload
   const [uploadingFile, setUploadingFile] = useState(false);
 
   const filteredSections = sections.filter((s) => s.class_id === formClassId);
@@ -114,7 +109,6 @@ export default function StudentManagement() {
         supabase.from("classes").select("id, name").order("name"),
         supabase.from("sections").select("id, name, class_id").order("name"),
         supabase.from("profiles").select("user_id, full_name").then(async (profileRes) => {
-          // Filter to parent role users only
           const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent");
           const parentIds = new Set(parentRoles?.map((r) => r.user_id) ?? []);
           return { data: profileRes.data?.filter((p) => parentIds.has(p.user_id)) ?? [] };
@@ -137,6 +131,8 @@ export default function StudentManagement() {
         ...s,
         phone: s.phone ?? "",
         address: s.address ?? "",
+        status: s.status ?? "Active",
+        photo_url: s.photo_url ?? null,
         class_name: classMap.get(s.class_id) ?? "",
         section_name: secMap.get(s.section_id) ?? "",
         parent_name: parentMap.get(s.parent_id) ?? "",
@@ -153,30 +149,46 @@ export default function StudentManagement() {
 
   const openCreate = () => {
     setEditingStudent(null);
-    setFormName("");
-    setFormGender("male");
-    setFormDob("");
-    setFormClassId("");
-    setFormSectionId("");
-    setFormParentId("");
-    setFormPhone("");
-    setFormAddress("");
+    setFormName(""); setFormGender("male"); setFormDob(""); setFormClassId("");
+    setFormSectionId(""); setFormParentId(""); setFormPhone(""); setFormAddress("");
     setFormAdmissionDate(new Date().toISOString().split("T")[0]);
+    setFormStatus("Active"); setFormPhotoFile(null); setFormPhotoPreview(null);
     setDialogOpen(true);
   };
 
   const openEdit = (s: StudentItem) => {
     setEditingStudent(s);
-    setFormName(s.full_name);
-    setFormGender(s.gender);
-    setFormDob(s.date_of_birth ?? "");
-    setFormClassId(s.class_id ?? "");
-    setFormSectionId(s.section_id ?? "");
-    setFormParentId(s.parent_id ?? "");
-    setFormPhone(s.phone);
-    setFormAddress(s.address);
-    setFormAdmissionDate(s.admission_date);
+    setFormName(s.full_name); setFormGender(s.gender); setFormDob(s.date_of_birth ?? "");
+    setFormClassId(s.class_id ?? ""); setFormSectionId(s.section_id ?? "");
+    setFormParentId(s.parent_id ?? ""); setFormPhone(s.phone); setFormAddress(s.address);
+    setFormAdmissionDate(s.admission_date); setFormStatus(s.status);
+    setFormPhotoFile(null); setFormPhotoPreview(s.photo_url);
     setDialogOpen(true);
+  };
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Photo too large", description: "Max 2MB allowed.", variant: "destructive" });
+      return;
+    }
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      toast({ title: "Invalid format", description: "Only JPG or PNG.", variant: "destructive" });
+      return;
+    }
+    setFormPhotoFile(file);
+    setFormPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadPhoto = async (studentId: string): Promise<string | null> => {
+    if (!formPhotoFile) return null;
+    const ext = formPhotoFile.name.split(".").pop();
+    const path = `${studentId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("student-photos").upload(path, formPhotoFile);
+    if (error) throw error;
+    const { data } = supabase.storage.from("student-photos").getPublicUrl(path);
+    return data.publicUrl;
   };
 
   const handleSave = async () => {
@@ -186,7 +198,7 @@ export default function StudentManagement() {
     }
     setSaving(true);
     try {
-      const payload = {
+      const payload: any = {
         full_name: formName.trim(),
         gender: formGender,
         date_of_birth: formDob || null,
@@ -196,15 +208,26 @@ export default function StudentManagement() {
         phone: formPhone,
         address: formAddress,
         admission_date: formAdmissionDate,
+        status: formStatus,
       };
 
       if (editingStudent) {
+        if (formPhotoFile) {
+          const photoUrl = await uploadPhoto(editingStudent.id);
+          if (photoUrl) payload.photo_url = photoUrl;
+        }
         const { error } = await supabase.from("students").update(payload).eq("id", editingStudent.id);
         if (error) throw error;
         toast({ title: "Student updated" });
       } else {
-        const { error } = await supabase.from("students").insert(payload);
+        const { data: newStudent, error } = await supabase.from("students").insert(payload).select("id").single();
         if (error) throw error;
+        if (formPhotoFile && newStudent) {
+          const photoUrl = await uploadPhoto(newStudent.id);
+          if (photoUrl) {
+            await supabase.from("students").update({ photo_url: photoUrl }).eq("id", newStudent.id);
+          }
+        }
         toast({ title: "Student added" });
       }
       setDialogOpen(false);
@@ -233,18 +256,14 @@ export default function StudentManagement() {
     }
   };
 
-  // Profile / docs
   const openProfile = async (s: StudentItem) => {
     setViewStudent(s);
     setViewDocsLoading(true);
     try {
       const { data } = await supabase.from("student_documents").select("*").eq("student_id", s.id).order("uploaded_at", { ascending: false });
       setViewDocs(data ?? []);
-    } catch {
-      setViewDocs([]);
-    } finally {
-      setViewDocsLoading(false);
-    }
+    } catch { setViewDocs([]); }
+    finally { setViewDocsLoading(false); }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -257,20 +276,14 @@ export default function StudentManagement() {
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from("student-documents").getPublicUrl(path);
       await supabase.from("student_documents").insert({
-        student_id: viewStudent.id,
-        file_name: file.name,
-        file_url: urlData.publicUrl,
+        student_id: viewStudent.id, file_name: file.name, file_url: urlData.publicUrl,
       });
       toast({ title: "Document uploaded" });
-      // Refresh docs
       const { data } = await supabase.from("student_documents").select("*").eq("student_id", viewStudent.id).order("uploaded_at", { ascending: false });
       setViewDocs(data ?? []);
     } catch (err: any) {
       toast({ title: "Upload failed", description: err.message, variant: "destructive" });
-    } finally {
-      setUploadingFile(false);
-      e.target.value = "";
-    }
+    } finally { setUploadingFile(false); e.target.value = ""; }
   };
 
   const handleDeleteDoc = async (doc: DocItem) => {
@@ -285,12 +298,12 @@ export default function StudentManagement() {
 
   const filtered = students.filter((s) => {
     const q = search.toLowerCase();
-    return (
-      s.full_name.toLowerCase().includes(q) ||
-      (s.class_name ?? "").toLowerCase().includes(q) ||
-      s.phone.includes(q)
-    );
+    const matchesSearch = s.full_name.toLowerCase().includes(q) || (s.class_name ?? "").toLowerCase().includes(q) || s.phone.includes(q);
+    const matchesStatus = statusFilter === "all" || s.status === statusFilter;
+    return matchesSearch && matchesStatus;
   });
+
+  const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
 
   return (
     <main className="min-h-screen bg-background">
@@ -306,12 +319,9 @@ export default function StudentManagement() {
           <div className="flex items-center gap-2">
             <ExportButtons
               data={filtered.map((s) => ({
-                student_name: s.full_name,
-                class: s.class_name || "",
-                section: s.section_name || "",
-                gender: s.gender,
-                parent: s.parent_name || "",
-                phone: s.phone || "",
+                student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
+                gender: s.gender, parent: s.parent_name || "", phone: s.phone || "",
+                status: s.status, admission_date: s.admission_date,
               }))}
               filename="students"
             />
@@ -323,21 +333,27 @@ export default function StudentManagement() {
       </header>
 
       <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
-        {/* Search */}
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Search by name, class, phone…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="relative max-w-sm flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search by name, class, phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              {STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>{s}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Student List */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">All Students ({filtered.length})</CardTitle>
+            <CardTitle className="text-base">Students ({filtered.length})</CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -351,11 +367,12 @@ export default function StudentManagement() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Photo</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Gender</TableHead>
                       <TableHead>Class</TableHead>
                       <TableHead>Section</TableHead>
-                      <TableHead>Phone</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead>Admission</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -363,16 +380,22 @@ export default function StudentManagement() {
                   <TableBody>
                     {filtered.map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell className="font-medium">{s.full_name}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="capitalize">{s.gender}</Badge>
+                          <Avatar className="h-8 w-8">
+                            {s.photo_url ? <AvatarImage src={s.photo_url} alt={s.full_name} /> : null}
+                            <AvatarFallback className="text-xs">{getInitials(s.full_name)}</AvatarFallback>
+                          </Avatar>
                         </TableCell>
+                        <TableCell className="font-medium">{s.full_name}</TableCell>
+                        <TableCell><Badge variant="outline" className="capitalize">{s.gender}</Badge></TableCell>
                         <TableCell>{s.class_name || "—"}</TableCell>
                         <TableCell>{s.section_name || "—"}</TableCell>
-                        <TableCell>{s.phone || "—"}</TableCell>
+                        <TableCell>
+                          <Badge variant={statusVariant[s.status] || "secondary"}>{s.status}</Badge>
+                        </TableCell>
                         <TableCell>{s.admission_date}</TableCell>
                         <TableCell className="text-right space-x-1">
-                          <Button variant="ghost" size="icon" onClick={() => openProfile(s)}>
+                          <Button variant="ghost" size="icon" onClick={() => navigate(`/student/${s.id}`)}>
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="icon" onClick={() => openEdit(s)}>
@@ -402,6 +425,23 @@ export default function StudentManagement() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
+            {/* Photo Upload */}
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16">
+                {formPhotoPreview ? <AvatarImage src={formPhotoPreview} /> : null}
+                <AvatarFallback><Camera className="h-6 w-6 text-muted-foreground" /></AvatarFallback>
+              </Avatar>
+              <div>
+                <label className="cursor-pointer">
+                  <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={handlePhotoSelect} />
+                  <Button variant="outline" size="sm" asChild>
+                    <span><Upload className="mr-2 h-3 w-3" /> Upload Photo</span>
+                  </Button>
+                </label>
+                <p className="text-xs text-muted-foreground mt-1">JPG or PNG, max 2MB</p>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label>Full Name *</Label>
               <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Student full name" />
@@ -412,9 +452,7 @@ export default function StudentManagement() {
                 <Select value={formGender} onValueChange={setFormGender}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {genderOptions.map((g) => (
-                      <SelectItem key={g} value={g} className="capitalize">{g}</SelectItem>
-                    ))}
+                    {genderOptions.map((g) => (<SelectItem key={g} value={g} className="capitalize">{g}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -429,9 +467,7 @@ export default function StudentManagement() {
                 <Select value={formClassId} onValueChange={(v) => { setFormClassId(v); setFormSectionId(""); }}>
                   <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                   <SelectContent>
-                    {classes.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
+                    {classes.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -440,9 +476,7 @@ export default function StudentManagement() {
                 <Select value={formSectionId} onValueChange={setFormSectionId} disabled={!formClassId}>
                   <SelectTrigger><SelectValue placeholder="Select section" /></SelectTrigger>
                   <SelectContent>
-                    {filteredSections.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                    ))}
+                    {filteredSections.map((s) => (<SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -452,9 +486,7 @@ export default function StudentManagement() {
               <Select value={formParentId} onValueChange={setFormParentId}>
                 <SelectTrigger><SelectValue placeholder="Select parent" /></SelectTrigger>
                 <SelectContent>
-                  {parents.map((p) => (
-                    <SelectItem key={p.user_id} value={p.user_id}>{p.full_name}</SelectItem>
-                  ))}
+                  {parents.map((p) => (<SelectItem key={p.user_id} value={p.user_id}>{p.full_name}</SelectItem>))}
                 </SelectContent>
               </Select>
             </div>
@@ -469,6 +501,15 @@ export default function StudentManagement() {
               </div>
             </div>
             <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={formStatus} onValueChange={setFormStatus}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map((s) => (<SelectItem key={s} value={s}>{s}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label>Address</Label>
               <Textarea value={formAddress} onChange={(e) => setFormAddress(e.target.value)} placeholder="Student address" rows={2} />
             </div>
@@ -480,67 +521,6 @@ export default function StudentManagement() {
               {editingStudent ? "Save Changes" : "Add Student"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Profile View Dialog */}
-      <Dialog open={!!viewStudent} onOpenChange={(open) => !open && setViewStudent(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Student Profile</DialogTitle>
-            <DialogDescription>{viewStudent?.full_name}</DialogDescription>
-          </DialogHeader>
-          {viewStudent && (
-            <div className="space-y-4 py-2">
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><span className="text-muted-foreground">Gender:</span> <span className="capitalize">{viewStudent.gender}</span></div>
-                <div><span className="text-muted-foreground">DOB:</span> {viewStudent.date_of_birth || "—"}</div>
-                <div><span className="text-muted-foreground">Class:</span> {viewStudent.class_name || "—"}</div>
-                <div><span className="text-muted-foreground">Section:</span> {viewStudent.section_name || "—"}</div>
-                <div><span className="text-muted-foreground">Parent:</span> {viewStudent.parent_name || "—"}</div>
-                <div><span className="text-muted-foreground">Phone:</span> {viewStudent.phone || "—"}</div>
-                <div className="col-span-2"><span className="text-muted-foreground">Address:</span> {viewStudent.address || "—"}</div>
-                <div><span className="text-muted-foreground">Admission:</span> {viewStudent.admission_date}</div>
-              </div>
-
-              {/* Documents section */}
-              <div className="border-t pt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-medium text-sm">Documents</h4>
-                  <label>
-                    <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploadingFile} />
-                    <Button variant="outline" size="sm" asChild disabled={uploadingFile}>
-                      <span className="cursor-pointer">
-                        {uploadingFile ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <Upload className="mr-2 h-3 w-3" />}
-                        Upload
-                      </span>
-                    </Button>
-                  </label>
-                </div>
-                {viewDocsLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground mx-auto" />
-                ) : viewDocs.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No documents uploaded.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {viewDocs.map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="truncate text-primary hover:underline">
-                            {doc.file_name}
-                          </a>
-                        </div>
-                        <Button variant="ghost" size="icon" className="shrink-0 h-7 w-7" onClick={() => handleDeleteDoc(doc)}>
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
 

@@ -3,8 +3,8 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar } from "lucide-react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const roleConfig = {
   admin: { label: "Administrator", icon: UserCheck, color: "default" as const },
@@ -23,16 +23,10 @@ export default function Dashboard() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background">
         <Card className="w-full max-w-md text-center">
-          <CardHeader>
-            <CardTitle>No Role Assigned</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>No Role Assigned</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-muted-foreground">
-              Your account doesn't have a role yet. Please contact the administrator.
-            </p>
-            <Button variant="outline" onClick={signOut}>
-              <LogOut className="mr-2 h-4 w-4" /> Sign Out
-            </Button>
+            <p className="text-muted-foreground">Your account doesn't have a role yet. Please contact the administrator.</p>
+            <Button variant="outline" onClick={signOut}><LogOut className="mr-2 h-4 w-4" /> Sign Out</Button>
           </CardContent>
         </Card>
       </main>
@@ -40,7 +34,6 @@ export default function Dashboard() {
   }
 
   const config = roleConfig[role];
-  const Icon = config.icon;
 
   return (
     <main className="min-h-screen bg-background">
@@ -53,17 +46,13 @@ export default function Dashboard() {
           <div className="flex items-center gap-4">
             <Badge variant={config.color}>{config.label}</Badge>
             <span className="text-sm text-muted-foreground">{user?.email}</span>
-            <Button variant="ghost" size="icon" onClick={signOut}>
-              <LogOut className="h-4 w-4" />
-            </Button>
+            <Button variant="ghost" size="icon" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
           </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-6 py-8">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">
-          Welcome, {config.label}
-        </h2>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
         {role === "admin" && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,6 +65,9 @@ export default function Dashboard() {
             <DashCard icon={DollarSign} title="Fees & Finance" desc="Fee structure & payments" onClick={() => navigate("/fees")} />
             <DashCard icon={BarChart3} title="Reports" desc="Analytics & summaries" onClick={() => navigate("/reports")} />
             <DashCard icon={Calendar} title="Timetable" desc="Periods, schedules & substitutions" onClick={() => navigate("/timetable")} />
+            <DashCard icon={Monitor} title="Live Dashboard" desc="Real-time school overview" onClick={() => navigate("/live-dashboard")} />
+            <DashCard icon={Wand2} title="Auto Timetable" desc="Generate timetable automatically" onClick={() => navigate("/timetable-generator")} />
+            <DashCard icon={ArrowUpCircle} title="Promotion" desc="Promote students to next class" onClick={() => navigate("/promotion")} />
             <DashCard icon={Upload} title="Import Students" desc="Bulk import from Excel/CSV" onClick={() => navigate("/import")} />
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />

@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import SchoolSettings from "./pages/SchoolSettings";
 import UserManagement from "./pages/UserManagement";
 import StudentManagement from "./pages/StudentManagement";
+import StudentProfile from "./pages/StudentProfile";
 import ClassesManagement from "./pages/ClassesManagement";
 import SubjectsManagement from "./pages/SubjectsManagement";
 import AttendanceManagement from "./pages/AttendanceManagement";
@@ -21,6 +22,9 @@ import ParentPortal from "./pages/ParentPortal";
 import ImportStudents from "./pages/ImportStudents";
 import HelpGuide from "./pages/HelpGuide";
 import TimetableManagement from "./pages/TimetableManagement";
+import LiveDashboard from "./pages/LiveDashboard";
+import TimetableGenerator from "./pages/TimetableGenerator";
+import StudentPromotion from "./pages/StudentPromotion";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -37,118 +41,24 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/login" element={<Login />} />
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <SchoolSettings />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/users"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <UserManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/students"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <StudentManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/classes"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <ClassesManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/subjects"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <SubjectsManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/attendance"
-                element={
-                  <ProtectedRoute allowedRoles={["admin", "teacher"]}>
-                    <AttendanceManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/exams"
-                element={
-                  <ProtectedRoute allowedRoles={["admin", "teacher"]}>
-                    <ExamsManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/fees"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <FeesManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/reports"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <ReportsAnalytics />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/parent"
-                element={
-                  <ProtectedRoute allowedRoles={["parent", "admin"]}>
-                    <ParentPortal />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/import"
-                element={
-                  <ProtectedRoute allowedRoles={["admin"]}>
-                    <ImportStudents />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/timetable"
-                element={
-                  <ProtectedRoute allowedRoles={["admin", "teacher"]}>
-                    <TimetableManagement />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/guide"
-                element={
-                  <ProtectedRoute>
-                    <HelpGuide />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute allowedRoles={["admin"]}><SchoolSettings /></ProtectedRoute>} />
+              <Route path="/users" element={<ProtectedRoute allowedRoles={["admin"]}><UserManagement /></ProtectedRoute>} />
+              <Route path="/students" element={<ProtectedRoute allowedRoles={["admin"]}><StudentManagement /></ProtectedRoute>} />
+              <Route path="/student/:id" element={<ProtectedRoute allowedRoles={["admin", "teacher"]}><StudentProfile /></ProtectedRoute>} />
+              <Route path="/classes" element={<ProtectedRoute allowedRoles={["admin"]}><ClassesManagement /></ProtectedRoute>} />
+              <Route path="/subjects" element={<ProtectedRoute allowedRoles={["admin"]}><SubjectsManagement /></ProtectedRoute>} />
+              <Route path="/attendance" element={<ProtectedRoute allowedRoles={["admin", "teacher"]}><AttendanceManagement /></ProtectedRoute>} />
+              <Route path="/exams" element={<ProtectedRoute allowedRoles={["admin", "teacher"]}><ExamsManagement /></ProtectedRoute>} />
+              <Route path="/fees" element={<ProtectedRoute allowedRoles={["admin"]}><FeesManagement /></ProtectedRoute>} />
+              <Route path="/reports" element={<ProtectedRoute allowedRoles={["admin"]}><ReportsAnalytics /></ProtectedRoute>} />
+              <Route path="/parent" element={<ProtectedRoute allowedRoles={["parent", "admin"]}><ParentPortal /></ProtectedRoute>} />
+              <Route path="/import" element={<ProtectedRoute allowedRoles={["admin"]}><ImportStudents /></ProtectedRoute>} />
+              <Route path="/timetable" element={<ProtectedRoute allowedRoles={["admin", "teacher"]}><TimetableManagement /></ProtectedRoute>} />
+              <Route path="/live-dashboard" element={<ProtectedRoute allowedRoles={["admin"]}><LiveDashboard /></ProtectedRoute>} />
+              <Route path="/timetable-generator" element={<ProtectedRoute allowedRoles={["admin"]}><TimetableGenerator /></ProtectedRoute>} />
+              <Route path="/promotion" element={<ProtectedRoute allowedRoles={["admin"]}><StudentPromotion /></ProtectedRoute>} />
+              <Route path="/guide" element={<ProtectedRoute><HelpGuide /></ProtectedRoute>} />
               <Route path="/unauthorized" element={<Unauthorized />} />
             </Routes>
           </BrowserRouter>

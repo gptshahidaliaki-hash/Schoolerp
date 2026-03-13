@@ -344,6 +344,7 @@ export type Database = {
           email: string | null
           full_name: string
           id: string
+          national_id: string | null
           updated_at: string
           user_id: string
         }
@@ -352,6 +353,7 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
+          national_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -360,6 +362,7 @@ export type Database = {
           email?: string | null
           full_name?: string
           id?: string
+          national_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -519,6 +522,58 @@ export type Database = {
           },
         ]
       }
+      student_promotion_history: {
+        Row: {
+          academic_year: string
+          created_at: string
+          id: string
+          new_class_id: string | null
+          previous_class_id: string | null
+          promotion_date: string
+          student_id: string
+        }
+        Insert: {
+          academic_year: string
+          created_at?: string
+          id?: string
+          new_class_id?: string | null
+          previous_class_id?: string | null
+          promotion_date?: string
+          student_id: string
+        }
+        Update: {
+          academic_year?: string
+          created_at?: string
+          id?: string
+          new_class_id?: string | null
+          previous_class_id?: string | null
+          promotion_date?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_promotion_history_new_class_id_fkey"
+            columns: ["new_class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_promotion_history_previous_class_id_fkey"
+            columns: ["previous_class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_promotion_history_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           address: string | null
@@ -531,7 +586,9 @@ export type Database = {
           id: string
           parent_id: string | null
           phone: string | null
+          photo_url: string | null
           section_id: string | null
+          status: string
           updated_at: string
         }
         Insert: {
@@ -545,7 +602,9 @@ export type Database = {
           id?: string
           parent_id?: string | null
           phone?: string | null
+          photo_url?: string | null
           section_id?: string | null
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -559,7 +618,9 @@ export type Database = {
           id?: string
           parent_id?: string | null
           phone?: string | null
+          photo_url?: string | null
           section_id?: string | null
+          status?: string
           updated_at?: string
         }
         Relationships: [
