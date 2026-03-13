@@ -14,13 +14,10 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 
     if (!supabaseUrl || !serviceRoleKey || !anonKey) {
-      console.error("Missing env vars:", { hasUrl: !!supabaseUrl, hasKey: !!serviceRoleKey, hasAnon: !!anonKey });
       return new Response(JSON.stringify({ error: "Server config error" }), { status: 500, headers });
     }
 
     const authHeader = req.headers.get("Authorization")!;
-
-    // Verify caller is admin
     const callerClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -34,7 +31,6 @@ Deno.serve(async (req) => {
     }
 
     const { action, ...payload } = await req.json();
-    const headers = { ...corsHeaders, "Content-Type": "application/json" };
 
     if (action === "list") {
       const { data, error } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
@@ -43,7 +39,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "create") {
-      const { email, password, full_name, role } = payload;
+      const { email, password, full_name, role, national_id } = payload;
       const { data: newUser, error } = await adminClient.auth.admin.createUser({
         email,
         password,
@@ -52,23 +48,23 @@ Deno.serve(async (req) => {
       });
       if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers });
 
-      // Assign role
       await adminClient.from("user_roles").insert({ user_id: newUser.user.id, role });
+      // Update national_id in profile
+      if (national_id) {
+        await adminClient.from("profiles").update({ national_id }).eq("user_id", newUser.user.id);
+      }
       return new Response(JSON.stringify({ user: newUser.user }), { headers });
     }
 
     if (action === "update") {
-      const { user_id, email, full_name, role } = payload;
+      const { user_id, email, full_name, role, national_id } = payload;
       const { error } = await adminClient.auth.admin.updateUserById(user_id, {
         email,
         user_metadata: { full_name },
       });
       if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers });
 
-      // Update profile
-      await adminClient.from("profiles").update({ full_name, email }).eq("user_id", user_id);
-
-      // Update role
+      await adminClient.from("profiles").update({ full_name, email, national_id: national_id || "" }).eq("user_id", user_id);
       await adminClient.from("user_roles").update({ role }).eq("user_id", user_id);
       return new Response(JSON.stringify({ success: true }), { headers });
     }

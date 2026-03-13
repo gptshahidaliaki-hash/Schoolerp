@@ -30,6 +30,7 @@ interface UserItem {
   email: string;
   full_name: string;
   role: AppRole | null;
+  national_id: string;
   created_at: string;
 }
 
@@ -65,9 +66,12 @@ export default function UserManagement() {
   const [formName, setFormName] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formRole, setFormRole] = useState<AppRole>("student");
+  const [formNationalId, setFormNationalId] = useState("");
 
   // Delete confirm
   const [deleteUser, setDeleteUser] = useState<UserItem | null>(null);
+
+  const needsNationalId = formRole !== "student";
 
   const callAdminApi = useCallback(async (body: Record<string, unknown>) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -84,18 +88,18 @@ export default function UserManagement() {
     setLoading(true);
     try {
       const data = await callAdminApi({ action: "list" });
-      // Fetch roles
       const { data: roles } = await supabase.from("user_roles").select("user_id, role");
       const roleMap = new Map(roles?.map((r) => [r.user_id, r.role as AppRole]) ?? []);
-      // Fetch profiles
-      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name");
+      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name, national_id");
       const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
+      const nidMap = new Map(profiles?.map((p) => [p.user_id, (p as any).national_id || ""]) ?? []);
 
       const mapped: UserItem[] = (data.users ?? []).map((u: any) => ({
         id: u.id,
         email: u.email ?? "",
         full_name: nameMap.get(u.id) || u.user_metadata?.full_name || "",
         role: roleMap.get(u.id) ?? null,
+        national_id: nidMap.get(u.id) ?? "",
         created_at: u.created_at,
       }));
       mapped.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -115,6 +119,7 @@ export default function UserManagement() {
     setFormName("");
     setFormPassword("");
     setFormRole("student");
+    setFormNationalId("");
     setDialogOpen(true);
   };
 
@@ -124,6 +129,7 @@ export default function UserManagement() {
     setFormName(u.full_name);
     setFormPassword("");
     setFormRole(u.role ?? "student");
+    setFormNationalId(u.national_id);
     setDialogOpen(true);
   };
 
@@ -132,10 +138,14 @@ export default function UserManagement() {
       toast({ title: "Missing fields", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
+    if (needsNationalId && !formNationalId.trim()) {
+      toast({ title: "National ID required", description: "National ID is required for Admin, Teacher, and Parent roles.", variant: "destructive" });
+      return;
+    }
     setSaving(true);
     try {
       if (editingUser) {
-        await callAdminApi({ action: "update", user_id: editingUser.id, email: formEmail, full_name: formName, role: formRole });
+        await callAdminApi({ action: "update", user_id: editingUser.id, email: formEmail, full_name: formName, role: formRole, national_id: formNationalId.trim() });
         toast({ title: "User updated" });
       } else {
         if (!formPassword || formPassword.length < 6) {
@@ -143,7 +153,7 @@ export default function UserManagement() {
           setSaving(false);
           return;
         }
-        await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole });
+        await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole, national_id: formNationalId.trim() });
         toast({ title: "User created" });
       }
       setDialogOpen(false);
@@ -206,6 +216,7 @@ export default function UserManagement() {
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
+                    <TableHead>National ID</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -221,6 +232,7 @@ export default function UserManagement() {
                           <span className="text-muted-foreground text-xs">No role</span>
                         )}
                       </TableCell>
+                      <TableCell>{u.national_id || "—"}</TableCell>
                       <TableCell className="text-right space-x-1">
                         <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
                           <Pencil className="h-4 w-4" />
@@ -280,6 +292,12 @@ export default function UserManagement() {
                 </SelectContent>
               </Select>
             </div>
+            {needsNationalId && (
+              <div className="space-y-2">
+                <Label>National ID / CNIC *</Label>
+                <Input value={formNationalId} onChange={(e) => setFormNationalId(e.target.value)} placeholder="Enter National ID" />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
