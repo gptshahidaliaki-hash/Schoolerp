@@ -147,6 +147,9 @@ export default function ImportStudents() {
           gender: String(r["gender"] || "male").trim().toLowerCase(),
           parent_name: String(r["parent_name"] || "").trim(),
           parent_phone: String(r["parent_phone"] || "").trim(),
+          date_of_birth: String(r["date_of_birth"] || "").trim(),
+          admission_date: String(r["admission_date"] || "").trim(),
+          status: String(r["status"] || "Active").trim(),
         }));
 
         setParsedData(rows);
