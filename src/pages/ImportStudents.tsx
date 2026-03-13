@@ -24,6 +24,9 @@ const TEMPLATE_COLUMNS = [
   "gender",
   "parent_name",
   "parent_phone",
+  "date_of_birth",
+  "admission_date",
+  "status",
 ];
 
 interface ParsedRow {
@@ -33,6 +36,9 @@ interface ParsedRow {
   gender: string;
   parent_name: string;
   parent_phone: string;
+  date_of_birth: string;
+  admission_date: string;
+  status: string;
 }
 
 interface ValidationError {
