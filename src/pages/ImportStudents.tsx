@@ -99,6 +99,9 @@ export default function ImportStudents() {
         gender: "male",
         parent_name: "Ali Mohammed",
         parent_phone: "0501234567",
+        date_of_birth: "2015-03-15",
+        admission_date: new Date().toISOString().split("T")[0],
+        status: "Active",
       },
     ];
     exportToCSV(templateData, "student_import_template");
