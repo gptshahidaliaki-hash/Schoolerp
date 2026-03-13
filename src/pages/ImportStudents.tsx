@@ -250,6 +250,9 @@ export default function ImportStudents() {
           gender: ["male", "female"].includes(row.gender) ? row.gender : "male",
           parent_id: parentId,
           phone: row.parent_phone || null,
+          date_of_birth: row.date_of_birth || null,
+          admission_date: row.admission_date || new Date().toISOString().split("T")[0],
+          status: ["Active", "Transferred", "Withdrawn", "Graduated", "Suspended"].includes(row.status) ? row.status : "Active",
         });
 
         if (error) throw error;
