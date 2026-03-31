@@ -97,12 +97,14 @@ export default function ImportStudents() {
   const downloadTemplate = () => {
     const templateData = [
       {
+        student_id: "",
         student_name: "Ahmed Ali",
         class: "Grade 1",
         section: "A",
         gender: "male",
         parent_name: "Ali Mohammed",
         parent_phone: "0501234567",
+        parent_national_id: "",
         date_of_birth: "2015-03-15",
         admission_date: new Date().toISOString().split("T")[0],
         status: "Active",
