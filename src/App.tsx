@@ -25,6 +25,9 @@ import TimetableManagement from "./pages/TimetableManagement";
 import LiveDashboard from "./pages/LiveDashboard";
 import TimetableGenerator from "./pages/TimetableGenerator";
 import StudentPromotion from "./pages/StudentPromotion";
+import TeacherWorkload from "./pages/TeacherWorkload";
+import StudentIdCards from "./pages/StudentIdCards";
+import DemoDataManager from "./pages/DemoDataManager";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
