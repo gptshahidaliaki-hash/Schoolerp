@@ -18,12 +18,14 @@ import * as XLSX from "xlsx";
 import { exportToCSV } from "@/lib/exportData";
 
 const TEMPLATE_COLUMNS = [
+  "student_id",
   "student_name",
   "class",
   "section",
   "gender",
   "parent_name",
   "parent_phone",
+  "parent_national_id",
   "date_of_birth",
   "admission_date",
   "status",
