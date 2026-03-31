@@ -68,6 +68,7 @@ export default function UserManagement() {
   const [formPassword, setFormPassword] = useState("");
   const [formRole, setFormRole] = useState<AppRole>("student");
   const [formNationalId, setFormNationalId] = useState("");
+  const [formEmploymentStatus, setFormEmploymentStatus] = useState("Active");
 
   // Delete confirm
   const [deleteUser, setDeleteUser] = useState<UserItem | null>(null);
