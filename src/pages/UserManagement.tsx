@@ -239,7 +239,12 @@ export default function UserManagement() {
                           <span className="text-muted-foreground text-xs">No role</span>
                         )}
                       </TableCell>
-                      <TableCell>{u.national_id || "—"}</TableCell>
+                       <TableCell>{u.national_id || "—"}</TableCell>
+                       <TableCell>
+                         <Badge variant={u.employment_status === "Active" ? "outline" : u.employment_status === "On Leave" ? "secondary" : "destructive"}>
+                           {u.employment_status}
+                         </Badge>
+                       </TableCell>
                       <TableCell className="text-right space-x-1">
                         <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
                           <Pencil className="h-4 w-4" />
