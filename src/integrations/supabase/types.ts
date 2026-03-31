@@ -107,18 +107,21 @@ export type Database = {
           created_at: string
           gender: string
           id: string
+          is_demo: boolean
           name: string
         }
         Insert: {
           created_at?: string
           gender?: string
           id?: string
+          is_demo?: boolean
           name: string
         }
         Update: {
           created_at?: string
           gender?: string
           id?: string
+          is_demo?: boolean
           name?: string
         }
         Relationships: []
@@ -342,8 +345,10 @@ export type Database = {
         Row: {
           created_at: string
           email: string | null
+          employment_status: string
           full_name: string
           id: string
+          is_demo: boolean
           national_id: string | null
           updated_at: string
           user_id: string
@@ -351,8 +356,10 @@ export type Database = {
         Insert: {
           created_at?: string
           email?: string | null
+          employment_status?: string
           full_name?: string
           id?: string
+          is_demo?: boolean
           national_id?: string | null
           updated_at?: string
           user_id: string
@@ -360,8 +367,10 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string | null
+          employment_status?: string
           full_name?: string
           id?: string
+          is_demo?: boolean
           national_id?: string | null
           updated_at?: string
           user_id?: string
@@ -380,6 +389,8 @@ export type Database = {
           logo_url: string | null
           phone: string | null
           school_name: string
+          sibling_discount_2nd: number
+          sibling_discount_3rd: number
           theme: string
           updated_at: string
         }
@@ -394,6 +405,8 @@ export type Database = {
           logo_url?: string | null
           phone?: string | null
           school_name?: string
+          sibling_discount_2nd?: number
+          sibling_discount_3rd?: number
           theme?: string
           updated_at?: string
         }
@@ -408,6 +421,8 @@ export type Database = {
           logo_url?: string | null
           phone?: string | null
           school_name?: string
+          sibling_discount_2nd?: number
+          sibling_discount_3rd?: number
           theme?: string
           updated_at?: string
         }
@@ -419,6 +434,7 @@ export type Database = {
           created_at: string
           gender: string
           id: string
+          is_demo: boolean
           name: string
         }
         Insert: {
@@ -426,6 +442,7 @@ export type Database = {
           created_at?: string
           gender?: string
           id?: string
+          is_demo?: boolean
           name: string
         }
         Update: {
@@ -433,6 +450,7 @@ export type Database = {
           created_at?: string
           gender?: string
           id?: string
+          is_demo?: boolean
           name?: string
         }
         Relationships: [
@@ -480,28 +498,34 @@ export type Database = {
       student_fees: {
         Row: {
           created_at: string
+          discount_amount: number
           fee_type_id: string
           id: string
           paid_amount: number
           remaining_amount: number | null
+          sibling_discount_percent: number
           student_id: string
           total_amount: number
         }
         Insert: {
           created_at?: string
+          discount_amount?: number
           fee_type_id: string
           id?: string
           paid_amount?: number
           remaining_amount?: number | null
+          sibling_discount_percent?: number
           student_id: string
           total_amount?: number
         }
         Update: {
           created_at?: string
+          discount_amount?: number
           fee_type_id?: string
           id?: string
           paid_amount?: number
           remaining_amount?: number | null
+          sibling_discount_percent?: number
           student_id?: string
           total_amount?: number
         }
@@ -584,11 +608,13 @@ export type Database = {
           full_name: string
           gender: string
           id: string
+          is_demo: boolean
           parent_id: string | null
           phone: string | null
           photo_url: string | null
           section_id: string | null
           status: string
+          student_id: string | null
           updated_at: string
         }
         Insert: {
@@ -600,11 +626,13 @@ export type Database = {
           full_name: string
           gender?: string
           id?: string
+          is_demo?: boolean
           parent_id?: string | null
           phone?: string | null
           photo_url?: string | null
           section_id?: string | null
           status?: string
+          student_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -616,11 +644,13 @@ export type Database = {
           full_name?: string
           gender?: string
           id?: string
+          is_demo?: boolean
           parent_id?: string | null
           phone?: string | null
           photo_url?: string | null
           section_id?: string | null
           status?: string
+          student_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -646,6 +676,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_demo: boolean
           name: string
         }
         Insert: {
@@ -653,6 +684,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_demo?: boolean
           name: string
         }
         Update: {
@@ -660,6 +692,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_demo?: boolean
           name?: string
         }
         Relationships: [
@@ -677,6 +710,7 @@ export type Database = {
           class_id: string
           created_at: string
           id: string
+          is_demo: boolean
           subject_id: string
           teacher_id: string
         }
@@ -684,6 +718,7 @@ export type Database = {
           class_id: string
           created_at?: string
           id?: string
+          is_demo?: boolean
           subject_id: string
           teacher_id: string
         }
@@ -691,6 +726,7 @@ export type Database = {
           class_id?: string
           created_at?: string
           id?: string
+          is_demo?: boolean
           subject_id?: string
           teacher_id?: string
         }
