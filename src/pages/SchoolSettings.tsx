@@ -43,6 +43,8 @@ export default function SchoolSettings() {
         currency: settings.currency,
         academic_year: settings.academic_year,
         theme: settings.theme,
+        sibling_discount_2nd: String((settings as any).sibling_discount_2nd || 0),
+        sibling_discount_3rd: String((settings as any).sibling_discount_3rd || 0),
       });
     }
   }, [settings]);
