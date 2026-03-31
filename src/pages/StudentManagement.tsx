@@ -369,6 +369,7 @@ export default function StudentManagement() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Photo</TableHead>
+                      <TableHead>ID</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Gender</TableHead>
                       <TableHead>Class</TableHead>
