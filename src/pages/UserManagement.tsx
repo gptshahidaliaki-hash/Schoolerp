@@ -103,6 +103,7 @@ export default function UserManagement() {
         full_name: nameMap.get(u.id) || u.user_metadata?.full_name || "",
         role: roleMap.get(u.id) ?? null,
         national_id: nidMap.get(u.id) ?? "",
+        employment_status: empMap.get(u.id) ?? "Active",
         created_at: u.created_at,
       }));
       mapped.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
