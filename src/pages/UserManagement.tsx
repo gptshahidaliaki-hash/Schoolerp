@@ -95,6 +95,7 @@ export default function UserManagement() {
       const { data: profiles } = await supabase.from("profiles").select("user_id, full_name, national_id");
       const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
       const nidMap = new Map(profiles?.map((p) => [p.user_id, (p as any).national_id || ""]) ?? []);
+      const empMap = new Map(profiles?.map((p) => [p.user_id, (p as any).employment_status || "Active"]) ?? []);
 
       const mapped: UserItem[] = (data.users ?? []).map((u: any) => ({
         id: u.id,
