@@ -172,10 +172,22 @@ export default function ImportStudents() {
   const validateRows = (rows: ParsedRow[]) => {
     const errors: ValidationError[] = [];
     const classNames = classes.map((c) => c.name.toLowerCase());
+    const existingIds = new Set(existingStudents.map((s: any) => s.student_id).filter(Boolean));
+    const seenIds = new Set<string>();
 
     rows.forEach((row, i) => {
-      const rowNum = i + 2; // header is row 1
+      const rowNum = i + 2;
       if (!row.student_name) errors.push({ row: rowNum, field: "student_name", message: "Name is required" });
+      // student_id duplicate checks
+      if (row.student_id) {
+        if (existingIds.has(row.student_id)) {
+          errors.push({ row: rowNum, field: "student_id", message: `Student ID "${row.student_id}" already exists` });
+        }
+        if (seenIds.has(row.student_id)) {
+          errors.push({ row: rowNum, field: "student_id", message: `Duplicate Student ID "${row.student_id}" in file` });
+        }
+        seenIds.add(row.student_id);
+      }
       if (!row.class) {
         errors.push({ row: rowNum, field: "class", message: "Class is required" });
       } else if (!classNames.includes(row.class.toLowerCase())) {
@@ -193,11 +205,10 @@ export default function ImportStudents() {
       if (row.parent_phone && !/^[0-9+\-() ]{7,15}$/.test(row.parent_phone)) {
         errors.push({ row: rowNum, field: "parent_phone", message: "Invalid phone format" });
       }
-      // duplicate check
       const cls = classes.find((c) => c.name.toLowerCase() === row.class.toLowerCase());
       if (cls && row.student_name) {
         const dup = existingStudents.some(
-          (s) => s.full_name.toLowerCase() === row.student_name.toLowerCase() && s.class_id === cls.id
+          (s: any) => s.full_name.toLowerCase() === row.student_name.toLowerCase() && s.class_id === cls.id
         );
         if (dup) errors.push({ row: rowNum, field: "student_name", message: "Student already exists in this class" });
       }
