@@ -320,7 +320,7 @@ export default function StudentManagement() {
           <div className="flex items-center gap-2">
             <ExportButtons
               data={filtered.map((s) => ({
-                student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
+                student_id: s.student_id || "", student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
                 gender: s.gender, parent: s.parent_name || "", phone: s.phone || "",
                 status: s.status, admission_date: s.admission_date,
               }))}
