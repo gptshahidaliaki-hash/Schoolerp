@@ -89,7 +89,7 @@ export default function ImportStudents() {
   const { data: existingStudents = [] } = useQuery({
     queryKey: ["students-import"],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("full_name, class_id");
+      const { data } = await supabase.from("students").select("full_name, class_id, student_id");
       return data || [];
     },
   });
