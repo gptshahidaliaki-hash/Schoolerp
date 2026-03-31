@@ -124,6 +124,7 @@ export default function UserManagement() {
     setFormPassword("");
     setFormRole("student");
     setFormNationalId("");
+    setFormEmploymentStatus("Active");
     setDialogOpen(true);
   };
 
