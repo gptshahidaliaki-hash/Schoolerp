@@ -32,12 +32,14 @@ const TEMPLATE_COLUMNS = [
 ];
 
 interface ParsedRow {
+  student_id: string;
   student_name: string;
   class: string;
   section: string;
   gender: string;
   parent_name: string;
   parent_phone: string;
+  parent_national_id: string;
   date_of_birth: string;
   admission_date: string;
   status: string;
