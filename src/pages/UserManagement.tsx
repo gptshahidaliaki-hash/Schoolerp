@@ -310,6 +310,20 @@ export default function UserManagement() {
                 <Input value={formNationalId} onChange={(e) => setFormNationalId(e.target.value)} placeholder="Enter National ID" />
               </div>
             )}
+            {(formRole === "teacher") && (
+              <div className="space-y-2">
+                <Label>Employment Status</Label>
+                <Select value={formEmploymentStatus} onValueChange={setFormEmploymentStatus}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="On Leave">On Leave</SelectItem>
+                    <SelectItem value="Resigned">Resigned</SelectItem>
+                    <SelectItem value="Terminated">Terminated</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
