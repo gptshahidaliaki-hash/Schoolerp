@@ -31,6 +31,7 @@ interface UserItem {
   full_name: string;
   role: AppRole | null;
   national_id: string;
+  employment_status: string;
   created_at: string;
 }
 
