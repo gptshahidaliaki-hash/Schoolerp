@@ -3,7 +3,7 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const roleConfig = {
@@ -69,7 +69,10 @@ export default function Dashboard() {
             <DashCard icon={Wand2} title="Auto Timetable" desc="Generate timetable automatically" onClick={() => navigate("/timetable-generator")} />
             <DashCard icon={ArrowUpCircle} title="Promotion" desc="Promote students to next class" onClick={() => navigate("/promotion")} />
             <DashCard icon={Upload} title="Import Students" desc="Bulk import from Excel/CSV" onClick={() => navigate("/import")} />
+            <DashCard icon={IdCard} title="ID Cards" desc="Generate student ID cards" onClick={() => navigate("/id-cards")} />
+            <DashCard icon={BarChart3} title="Teacher Workload" desc="Monitor teacher schedules" onClick={() => navigate("/teacher-workload")} />
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
+            <DashCard icon={Database} title="Demo Data" desc="Load or reset sample data" onClick={() => navigate("/demo-data")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
             <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>

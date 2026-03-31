@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Save, School, Palette, Globe, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, School, Palette, Globe, Loader2, DollarSign } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -28,6 +28,8 @@ export default function SchoolSettings() {
     currency: "SAR",
     academic_year: "2025-2026",
     theme: "light",
+    sibling_discount_2nd: "0",
+    sibling_discount_3rd: "0",
   });
 
   useEffect(() => {
@@ -41,13 +43,19 @@ export default function SchoolSettings() {
         currency: settings.currency,
         academic_year: settings.academic_year,
         theme: settings.theme,
+        sibling_discount_2nd: String((settings as any).sibling_discount_2nd || 0),
+        sibling_discount_3rd: String((settings as any).sibling_discount_3rd || 0),
       });
     }
   }, [settings]);
 
   const handleSave = async () => {
     setSaving(true);
-    const { error } = await updateSettings(form);
+    const { error } = await updateSettings({
+      ...form,
+      sibling_discount_2nd: parseFloat(form.sibling_discount_2nd) || 0,
+      sibling_discount_3rd: parseFloat(form.sibling_discount_3rd) || 0,
+    } as any);
     setSaving(false);
     if (error) {
       toast.error("Failed to save settings");
@@ -186,6 +194,39 @@ export default function SchoolSettings() {
                     <SelectItem value="2026-2027">2026-2027</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Sibling Discount */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">Sibling Discount</CardTitle>
+            </div>
+            <CardDescription>Auto-apply discounts for siblings (2nd, 3rd child)</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>2nd Child Discount (%)</Label>
+                <Input
+                  type="number" min="0" max="100"
+                  value={form.sibling_discount_2nd}
+                  onChange={(e) => setForm((f) => ({ ...f, sibling_discount_2nd: e.target.value }))}
+                  placeholder="e.g., 10"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>3rd+ Child Discount (%)</Label>
+                <Input
+                  type="number" min="0" max="100"
+                  value={form.sibling_discount_3rd}
+                  onChange={(e) => setForm((f) => ({ ...f, sibling_discount_3rd: e.target.value }))}
+                  placeholder="e.g., 15"
+                />
               </div>
             </div>
           </CardContent>

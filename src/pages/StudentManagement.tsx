@@ -34,6 +34,7 @@ interface ParentUser { user_id: string; full_name: string; }
 
 interface StudentItem {
   id: string;
+  student_id: string | null;
   full_name: string;
   gender: string;
   date_of_birth: string | null;
@@ -319,7 +320,7 @@ export default function StudentManagement() {
           <div className="flex items-center gap-2">
             <ExportButtons
               data={filtered.map((s) => ({
-                student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
+                student_id: s.student_id || "", student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
                 gender: s.gender, parent: s.parent_name || "", phone: s.phone || "",
                 status: s.status, admission_date: s.admission_date,
               }))}
@@ -368,6 +369,7 @@ export default function StudentManagement() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Photo</TableHead>
+                      <TableHead>ID</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Gender</TableHead>
                       <TableHead>Class</TableHead>
@@ -386,6 +388,7 @@ export default function StudentManagement() {
                             <AvatarFallback className="text-xs">{getInitials(s.full_name)}</AvatarFallback>
                           </Avatar>
                         </TableCell>
+                        <TableCell><Badge variant="outline" className="text-xs font-mono">{s.student_id || "—"}</Badge></TableCell>
                         <TableCell className="font-medium">{s.full_name}</TableCell>
                         <TableCell><Badge variant="outline" className="capitalize">{s.gender}</Badge></TableCell>
                         <TableCell>{s.class_name || "—"}</TableCell>

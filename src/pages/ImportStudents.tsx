@@ -18,24 +18,28 @@ import * as XLSX from "xlsx";
 import { exportToCSV } from "@/lib/exportData";
 
 const TEMPLATE_COLUMNS = [
+  "student_id",
   "student_name",
   "class",
   "section",
   "gender",
   "parent_name",
   "parent_phone",
+  "parent_national_id",
   "date_of_birth",
   "admission_date",
   "status",
 ];
 
 interface ParsedRow {
+  student_id: string;
   student_name: string;
   class: string;
   section: string;
   gender: string;
   parent_name: string;
   parent_phone: string;
+  parent_national_id: string;
   date_of_birth: string;
   admission_date: string;
   status: string;
@@ -85,7 +89,7 @@ export default function ImportStudents() {
   const { data: existingStudents = [] } = useQuery({
     queryKey: ["students-import"],
     queryFn: async () => {
-      const { data } = await supabase.from("students").select("full_name, class_id");
+      const { data } = await supabase.from("students").select("full_name, class_id, student_id");
       return data || [];
     },
   });
@@ -93,12 +97,14 @@ export default function ImportStudents() {
   const downloadTemplate = () => {
     const templateData = [
       {
+        student_id: "",
         student_name: "Ahmed Ali",
         class: "Grade 1",
         section: "A",
         gender: "male",
         parent_name: "Ali Mohammed",
         parent_phone: "0501234567",
+        parent_national_id: "",
         date_of_birth: "2015-03-15",
         admission_date: new Date().toISOString().split("T")[0],
         status: "Active",
@@ -141,12 +147,14 @@ export default function ImportStudents() {
         const json = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "" });
 
         const rows: ParsedRow[] = json.map((r) => ({
+          student_id: String(r["student_id"] || "").trim(),
           student_name: String(r["student_name"] || "").trim(),
           class: String(r["class"] || "").trim(),
           section: String(r["section"] || "").trim(),
           gender: String(r["gender"] || "male").trim().toLowerCase(),
           parent_name: String(r["parent_name"] || "").trim(),
           parent_phone: String(r["parent_phone"] || "").trim(),
+          parent_national_id: String(r["parent_national_id"] || "").trim(),
           date_of_birth: String(r["date_of_birth"] || "").trim(),
           admission_date: String(r["admission_date"] || "").trim(),
           status: String(r["status"] || "Active").trim(),
@@ -164,10 +172,22 @@ export default function ImportStudents() {
   const validateRows = (rows: ParsedRow[]) => {
     const errors: ValidationError[] = [];
     const classNames = classes.map((c) => c.name.toLowerCase());
+    const existingIds = new Set(existingStudents.map((s: any) => s.student_id).filter(Boolean));
+    const seenIds = new Set<string>();
 
     rows.forEach((row, i) => {
-      const rowNum = i + 2; // header is row 1
+      const rowNum = i + 2;
       if (!row.student_name) errors.push({ row: rowNum, field: "student_name", message: "Name is required" });
+      // student_id duplicate checks
+      if (row.student_id) {
+        if (existingIds.has(row.student_id)) {
+          errors.push({ row: rowNum, field: "student_id", message: `Student ID "${row.student_id}" already exists` });
+        }
+        if (seenIds.has(row.student_id)) {
+          errors.push({ row: rowNum, field: "student_id", message: `Duplicate Student ID "${row.student_id}" in file` });
+        }
+        seenIds.add(row.student_id);
+      }
       if (!row.class) {
         errors.push({ row: rowNum, field: "class", message: "Class is required" });
       } else if (!classNames.includes(row.class.toLowerCase())) {
@@ -185,11 +205,10 @@ export default function ImportStudents() {
       if (row.parent_phone && !/^[0-9+\-() ]{7,15}$/.test(row.parent_phone)) {
         errors.push({ row: rowNum, field: "parent_phone", message: "Invalid phone format" });
       }
-      // duplicate check
       const cls = classes.find((c) => c.name.toLowerCase() === row.class.toLowerCase());
       if (cls && row.student_name) {
         const dup = existingStudents.some(
-          (s) => s.full_name.toLowerCase() === row.student_name.toLowerCase() && s.class_id === cls.id
+          (s: any) => s.full_name.toLowerCase() === row.student_name.toLowerCase() && s.class_id === cls.id
         );
         if (dup) errors.push({ row: rowNum, field: "student_name", message: "Student already exists in this class" });
       }
@@ -244,6 +263,7 @@ export default function ImportStudents() {
         }
 
         const { error } = await supabase.from("students").insert({
+          student_id: row.student_id || null,
           full_name: row.student_name,
           class_id: cls.id,
           section_id: sectionId,
