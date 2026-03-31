@@ -61,6 +61,9 @@ const App = () => (
               <Route path="/live-dashboard" element={<ProtectedRoute allowedRoles={["admin"]}><LiveDashboard /></ProtectedRoute>} />
               <Route path="/timetable-generator" element={<ProtectedRoute allowedRoles={["admin"]}><TimetableGenerator /></ProtectedRoute>} />
               <Route path="/promotion" element={<ProtectedRoute allowedRoles={["admin"]}><StudentPromotion /></ProtectedRoute>} />
+              <Route path="/teacher-workload" element={<ProtectedRoute allowedRoles={["admin"]}><TeacherWorkload /></ProtectedRoute>} />
+              <Route path="/id-cards" element={<ProtectedRoute allowedRoles={["admin"]}><StudentIdCards /></ProtectedRoute>} />
+              <Route path="/demo-data" element={<ProtectedRoute allowedRoles={["admin"]}><DemoDataManager /></ProtectedRoute>} />
               <Route path="/guide" element={<ProtectedRoute><HelpGuide /></ProtectedRoute>} />
               <Route path="/unauthorized" element={<Unauthorized />} />
             </Routes>
