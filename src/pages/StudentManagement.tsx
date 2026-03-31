@@ -34,6 +34,7 @@ interface ParentUser { user_id: string; full_name: string; }
 
 interface StudentItem {
   id: string;
+  student_id: string | null;
   full_name: string;
   gender: string;
   date_of_birth: string | null;
