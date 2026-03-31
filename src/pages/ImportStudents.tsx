@@ -263,6 +263,7 @@ export default function ImportStudents() {
         }
 
         const { error } = await supabase.from("students").insert({
+          student_id: row.student_id || null,
           full_name: row.student_name,
           class_id: cls.id,
           section_id: sectionId,

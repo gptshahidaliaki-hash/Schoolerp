@@ -51,7 +51,11 @@ export default function SchoolSettings() {
 
   const handleSave = async () => {
     setSaving(true);
-    const { error } = await updateSettings(form);
+    const { error } = await updateSettings({
+      ...form,
+      sibling_discount_2nd: parseFloat(form.sibling_discount_2nd) || 0,
+      sibling_discount_3rd: parseFloat(form.sibling_discount_3rd) || 0,
+    } as any);
     setSaving(false);
     if (error) {
       toast.error("Failed to save settings");
