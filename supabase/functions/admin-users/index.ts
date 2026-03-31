@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "create") {
-      const { email, password, full_name, role, national_id } = payload;
+      const { email, password, full_name, role, national_id, employment_status } = payload;
       const { data: newUser, error } = await adminClient.auth.admin.createUser({
         email,
         password,
@@ -49,9 +49,11 @@ Deno.serve(async (req) => {
       if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers });
 
       await adminClient.from("user_roles").insert({ user_id: newUser.user.id, role });
-      // Update national_id in profile
-      if (national_id) {
-        await adminClient.from("profiles").update({ national_id }).eq("user_id", newUser.user.id);
+      const profileUpdate: Record<string, string> = {};
+      if (national_id) profileUpdate.national_id = national_id;
+      if (employment_status) profileUpdate.employment_status = employment_status;
+      if (Object.keys(profileUpdate).length > 0) {
+        await adminClient.from("profiles").update(profileUpdate).eq("user_id", newUser.user.id);
       }
       return new Response(JSON.stringify({ user: newUser.user }), { headers });
     }
