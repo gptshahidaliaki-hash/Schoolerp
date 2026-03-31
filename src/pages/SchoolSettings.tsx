@@ -199,6 +199,39 @@ export default function SchoolSettings() {
           </CardContent>
         </Card>
 
+        {/* Sibling Discount */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">Sibling Discount</CardTitle>
+            </div>
+            <CardDescription>Auto-apply discounts for siblings (2nd, 3rd child)</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>2nd Child Discount (%)</Label>
+                <Input
+                  type="number" min="0" max="100"
+                  value={form.sibling_discount_2nd}
+                  onChange={(e) => setForm((f) => ({ ...f, sibling_discount_2nd: e.target.value }))}
+                  placeholder="e.g., 10"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>3rd+ Child Discount (%)</Label>
+                <Input
+                  type="number" min="0" max="100"
+                  value={form.sibling_discount_3rd}
+                  onChange={(e) => setForm((f) => ({ ...f, sibling_discount_3rd: e.target.value }))}
+                  placeholder="e.g., 15"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Theme */}
         <Card>
           <CardHeader>
