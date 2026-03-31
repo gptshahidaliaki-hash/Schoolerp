@@ -388,6 +388,7 @@ export default function StudentManagement() {
                             <AvatarFallback className="text-xs">{getInitials(s.full_name)}</AvatarFallback>
                           </Avatar>
                         </TableCell>
+                        <TableCell><Badge variant="outline" className="text-xs font-mono">{s.student_id || "—"}</Badge></TableCell>
                         <TableCell className="font-medium">{s.full_name}</TableCell>
                         <TableCell><Badge variant="outline" className="capitalize">{s.gender}</Badge></TableCell>
                         <TableCell>{s.class_name || "—"}</TableCell>
