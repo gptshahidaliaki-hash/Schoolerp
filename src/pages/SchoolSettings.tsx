@@ -28,6 +28,8 @@ export default function SchoolSettings() {
     currency: "SAR",
     academic_year: "2025-2026",
     theme: "light",
+    sibling_discount_2nd: "0",
+    sibling_discount_3rd: "0",
   });
 
   useEffect(() => {
