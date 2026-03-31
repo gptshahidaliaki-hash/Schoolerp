@@ -221,9 +221,10 @@ export default function UserManagement() {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>National ID</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                     <TableHead>Role</TableHead>
+                     <TableHead>Status</TableHead>
+                     <TableHead>National ID</TableHead>
+                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
