@@ -159,7 +159,7 @@ export default function UserManagement() {
           setSaving(false);
           return;
         }
-        await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole, national_id: formNationalId.trim() });
+        await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole, national_id: formNationalId.trim(), employment_status: formEmploymentStatus });
         toast({ title: "User created" });
       }
       setDialogOpen(false);
