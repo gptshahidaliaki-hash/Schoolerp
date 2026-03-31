@@ -147,12 +147,14 @@ export default function ImportStudents() {
         const json = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "" });
 
         const rows: ParsedRow[] = json.map((r) => ({
+          student_id: String(r["student_id"] || "").trim(),
           student_name: String(r["student_name"] || "").trim(),
           class: String(r["class"] || "").trim(),
           section: String(r["section"] || "").trim(),
           gender: String(r["gender"] || "male").trim().toLowerCase(),
           parent_name: String(r["parent_name"] || "").trim(),
           parent_phone: String(r["parent_phone"] || "").trim(),
+          parent_national_id: String(r["parent_national_id"] || "").trim(),
           date_of_birth: String(r["date_of_birth"] || "").trim(),
           admission_date: String(r["admission_date"] || "").trim(),
           status: String(r["status"] || "Active").trim(),
