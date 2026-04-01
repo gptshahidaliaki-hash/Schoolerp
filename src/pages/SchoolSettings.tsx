@@ -19,6 +19,8 @@ export default function SchoolSettings() {
   const { settings, loading, updateSettings } = useSchoolSettings();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     school_name: "",
