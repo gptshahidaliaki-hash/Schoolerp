@@ -40,6 +40,9 @@ export default function Dashboard() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
+            {settings?.logo_url && (
+              <img src={settings.logo_url} alt="Logo" className="h-8 w-8 rounded object-contain" />
+            )}
             <GraduationCap className="h-6 w-6 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">{schoolName}</h1>
           </div>
