@@ -3,7 +3,7 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const roleConfig = {
@@ -40,6 +40,9 @@ export default function Dashboard() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
+            {settings?.logo_url && (
+              <img src={settings.logo_url} alt="Logo" className="h-8 w-8 rounded object-contain" />
+            )}
             <GraduationCap className="h-6 w-6 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">{schoolName}</h1>
           </div>
@@ -73,6 +76,7 @@ export default function Dashboard() {
             <DashCard icon={BarChart3} title="Teacher Workload" desc="Monitor teacher schedules" onClick={() => navigate("/teacher-workload")} />
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Database} title="Demo Data" desc="Load or reset sample data" onClick={() => navigate("/demo-data")} />
+            <DashCard icon={HardDrive} title="Backup" desc="Download system backup" onClick={() => navigate("/backup")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
             <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>

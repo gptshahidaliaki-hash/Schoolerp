@@ -28,6 +28,7 @@ import StudentPromotion from "./pages/StudentPromotion";
 import TeacherWorkload from "./pages/TeacherWorkload";
 import StudentIdCards from "./pages/StudentIdCards";
 import DemoDataManager from "./pages/DemoDataManager";
+import BackupExport from "./pages/BackupExport";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -64,6 +65,7 @@ const App = () => (
               <Route path="/teacher-workload" element={<ProtectedRoute allowedRoles={["admin"]}><TeacherWorkload /></ProtectedRoute>} />
               <Route path="/id-cards" element={<ProtectedRoute allowedRoles={["admin"]}><StudentIdCards /></ProtectedRoute>} />
               <Route path="/demo-data" element={<ProtectedRoute allowedRoles={["admin"]}><DemoDataManager /></ProtectedRoute>} />
+              <Route path="/backup" element={<ProtectedRoute allowedRoles={["admin"]}><BackupExport /></ProtectedRoute>} />
               <Route path="/guide" element={<ProtectedRoute><HelpGuide /></ProtectedRoute>} />
               <Route path="/unauthorized" element={<Unauthorized />} />
             </Routes>

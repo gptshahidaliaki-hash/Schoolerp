@@ -9,15 +9,18 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Save, School, Palette, Globe, Loader2, DollarSign } from "lucide-react";
+import { ArrowLeft, Save, School, Palette, Globe, Loader2, DollarSign, Upload, X, Image } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function SchoolSettings() {
   const { role } = useAuth();
   const { settings, loading, updateSettings } = useSchoolSettings();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     school_name: "",
@@ -46,8 +49,44 @@ export default function SchoolSettings() {
         sibling_discount_2nd: String((settings as any).sibling_discount_2nd || 0),
         sibling_discount_3rd: String((settings as any).sibling_discount_3rd || 0),
       });
+      setLogoPreview(settings.logo_url || null);
     }
   }, [settings]);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      toast.error("Only JPG and PNG files are allowed");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("File size must be under 2MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `school-logo-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("student-photos").upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("student-photos").getPublicUrl(path);
+      const logoUrl = urlData.publicUrl;
+      await updateSettings({ logo_url: logoUrl } as any);
+      setLogoPreview(logoUrl);
+      toast.success("Logo uploaded successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeLogo = async () => {
+    await updateSettings({ logo_url: null } as any);
+    setLogoPreview(null);
+    toast.success("Logo removed");
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -105,6 +144,36 @@ export default function SchoolSettings() {
             <CardDescription>Basic details about your school</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Logo Upload */}
+            <div className="space-y-2">
+              <Label>School Logo</Label>
+              <div className="flex items-center gap-4">
+                {logoPreview ? (
+                  <div className="relative">
+                    <img src={logoPreview} alt="School Logo" className="h-20 w-20 rounded-lg object-contain border bg-muted" />
+                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6" onClick={removeLogo}>
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30">
+                    <Image className="h-8 w-8 text-muted-foreground/50" />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="logo-upload">
+                    <Button variant="outline" size="sm" asChild disabled={uploading}>
+                      <span>
+                        {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
+                        {logoPreview ? "Replace" : "Upload"} Logo
+                      </span>
+                    </Button>
+                  </label>
+                  <input id="logo-upload" type="file" accept="image/jpeg,image/png" className="hidden" onChange={handleLogoUpload} />
+                  <p className="text-xs text-muted-foreground mt-1">JPG or PNG, max 2MB</p>
+                </div>
+              </div>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="school_name">School Name</Label>
               <Input
