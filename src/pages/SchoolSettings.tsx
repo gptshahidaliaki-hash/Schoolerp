@@ -144,6 +144,36 @@ export default function SchoolSettings() {
             <CardDescription>Basic details about your school</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Logo Upload */}
+            <div className="space-y-2">
+              <Label>School Logo</Label>
+              <div className="flex items-center gap-4">
+                {logoPreview ? (
+                  <div className="relative">
+                    <img src={logoPreview} alt="School Logo" className="h-20 w-20 rounded-lg object-contain border bg-muted" />
+                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6" onClick={removeLogo}>
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30">
+                    <Image className="h-8 w-8 text-muted-foreground/50" />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="logo-upload">
+                    <Button variant="outline" size="sm" asChild disabled={uploading}>
+                      <span>
+                        {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Upload className="h-4 w-4 mr-1" />}
+                        {logoPreview ? "Replace" : "Upload"} Logo
+                      </span>
+                    </Button>
+                  </label>
+                  <input id="logo-upload" type="file" accept="image/jpeg,image/png" className="hidden" onChange={handleLogoUpload} />
+                  <p className="text-xs text-muted-foreground mt-1">JPG or PNG, max 2MB</p>
+                </div>
+              </div>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="school_name">School Name</Label>
               <Input
