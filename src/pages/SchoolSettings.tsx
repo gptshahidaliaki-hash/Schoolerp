@@ -49,8 +49,44 @@ export default function SchoolSettings() {
         sibling_discount_2nd: String((settings as any).sibling_discount_2nd || 0),
         sibling_discount_3rd: String((settings as any).sibling_discount_3rd || 0),
       });
+      setLogoPreview(settings.logo_url || null);
     }
   }, [settings]);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      toast.error("Only JPG and PNG files are allowed");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("File size must be under 2MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `school-logo-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("student-photos").upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("student-photos").getPublicUrl(path);
+      const logoUrl = urlData.publicUrl;
+      await updateSettings({ logo_url: logoUrl } as any);
+      setLogoPreview(logoUrl);
+      toast.success("Logo uploaded successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeLogo = async () => {
+    await updateSettings({ logo_url: null } as any);
+    setLogoPreview(null);
+    toast.success("Logo removed");
+  };
 
   const handleSave = async () => {
     setSaving(true);
