@@ -5,7 +5,7 @@ import {
   ClipboardCheck, FileText, DollarSign, BarChart3, Users,
   Upload, Download, CalendarDays, ArrowRight, Clock, BookOpen,
   IdCard, Camera, Monitor, Wand2, ArrowUpCircle, UserCircle,
-  BarChart3 as WorkloadIcon, Database, Users2, Percent,
+  BarChart3 as WorkloadIcon, Database, Users2, Percent, HardDrive, Image,
 } from "lucide-react";
 import GuideHeader from "@/components/guide/GuideHeader";
 import GuideHero from "@/components/guide/GuideHero";
