@@ -28,6 +28,7 @@ import StudentPromotion from "./pages/StudentPromotion";
 import TeacherWorkload from "./pages/TeacherWorkload";
 import StudentIdCards from "./pages/StudentIdCards";
 import DemoDataManager from "./pages/DemoDataManager";
+import BackupExport from "./pages/BackupExport";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
