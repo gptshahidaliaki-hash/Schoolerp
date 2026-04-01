@@ -76,6 +76,7 @@ export default function Dashboard() {
             <DashCard icon={BarChart3} title="Teacher Workload" desc="Monitor teacher schedules" onClick={() => navigate("/teacher-workload")} />
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Database} title="Demo Data" desc="Load or reset sample data" onClick={() => navigate("/demo-data")} />
+            <DashCard icon={HardDrive} title="Backup" desc="Download system backup" onClick={() => navigate("/backup")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
             <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>
