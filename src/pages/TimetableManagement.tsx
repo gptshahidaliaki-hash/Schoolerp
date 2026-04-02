@@ -10,10 +10,10 @@ import { TeachingHistoryTab } from "@/components/timetable/TeachingHistoryTab";
 import { MyScheduleTab } from "@/components/timetable/MyScheduleTab";
 
 export default function TimetableManagement() {
-  const { role } = useAuth();
+  const { role, isAdmin, isViewer } = useAuth();
   const navigate = useNavigate();
 
-  const defaultTab = role === "teacher" ? "my-schedule" : "periods";
+  const defaultTab = role === "teacher" ? "my-schedule" : isAdmin ? "periods" : "timetable";
 
   return (
     <main className="min-h-screen bg-background">
@@ -32,23 +32,23 @@ export default function TimetableManagement() {
       <div className="mx-auto max-w-6xl px-6 py-6">
         <Tabs defaultValue={defaultTab}>
           <TabsList className="mb-6 flex-wrap">
-            {role === "admin" && (
+            {isAdmin && (
               <TabsTrigger value="periods" className="gap-2"><Clock className="h-4 w-4" />Period Setup</TabsTrigger>
             )}
             <TabsTrigger value="timetable" className="gap-2"><Calendar className="h-4 w-4" />Class Timetable</TabsTrigger>
             {role === "teacher" && (
               <TabsTrigger value="my-schedule" className="gap-2"><CalendarDays className="h-4 w-4" />My Schedule</TabsTrigger>
             )}
-            {role === "admin" && (
+            {isAdmin && (
               <TabsTrigger value="substitution" className="gap-2"><UserCheck className="h-4 w-4" />Substitutions</TabsTrigger>
             )}
             <TabsTrigger value="history" className="gap-2"><History className="h-4 w-4" />Teaching History</TabsTrigger>
           </TabsList>
 
-          {role === "admin" && <TabsContent value="periods"><PeriodSetupTab /></TabsContent>}
+          {isAdmin && <TabsContent value="periods"><PeriodSetupTab /></TabsContent>}
           <TabsContent value="timetable"><ClassTimetableTab /></TabsContent>
           {role === "teacher" && <TabsContent value="my-schedule"><MyScheduleTab /></TabsContent>}
-          {role === "admin" && <TabsContent value="substitution"><SubstitutionTab /></TabsContent>}
+          {isAdmin && <TabsContent value="substitution"><SubstitutionTab /></TabsContent>}
           <TabsContent value="history"><TeachingHistoryTab /></TabsContent>
         </Tabs>
       </div>
