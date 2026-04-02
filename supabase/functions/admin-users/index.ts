@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     const { data: roleData } = await adminClient.from("user_roles").select("role").eq("user_id", caller.id).maybeSingle();
-    if (roleData?.role !== "admin") {
+    if (roleData?.role !== "admin" && roleData?.role !== "super_admin") {
       return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers });
     }
 

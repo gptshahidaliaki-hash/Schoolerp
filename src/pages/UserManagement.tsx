@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, type AppRole } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,8 +23,6 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Plus, Pencil, Trash2, Users, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-type AppRole = "admin" | "teacher" | "student" | "parent";
-
 interface UserItem {
   id: string;
   email: string;
@@ -35,24 +33,28 @@ interface UserItem {
   created_at: string;
 }
 
-const roleBadgeVariant: Record<AppRole, "default" | "secondary" | "outline"> = {
+const roleBadgeVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  super_admin: "destructive",
   admin: "default",
   teacher: "secondary",
   student: "secondary",
   parent: "outline",
+  viewer: "outline",
 };
 
-const roleLabels: Record<AppRole, string> = {
+const roleLabels: Record<string, string> = {
+  super_admin: "Super Admin",
   admin: "Admin",
   teacher: "Teacher",
   student: "Student",
   parent: "Parent",
+  viewer: "Viewer",
 };
 
-const ROLES: AppRole[] = ["admin", "teacher", "student", "parent"];
+const ROLES: AppRole[] = ["super_admin", "admin", "teacher", "student", "parent", "viewer"];
 
 export default function UserManagement() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, role: currentRole } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -60,7 +62,6 @@ export default function UserManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
   const [formEmail, setFormEmail] = useState("");
@@ -70,10 +71,12 @@ export default function UserManagement() {
   const [formNationalId, setFormNationalId] = useState("");
   const [formEmploymentStatus, setFormEmploymentStatus] = useState("Active");
 
-  // Delete confirm
   const [deleteUser, setDeleteUser] = useState<UserItem | null>(null);
 
-  const needsNationalId = formRole !== "student";
+  const needsNationalId = formRole !== "student" && formRole !== "viewer";
+  // Only super_admin can create/manage super_admin and admin roles
+  const isSuperAdmin = currentRole === "super_admin";
+  const availableRoles = isSuperAdmin ? ROLES : ROLES.filter(r => r !== "super_admin");
 
   const callAdminApi = useCallback(async (body: Record<string, unknown>) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -92,7 +95,7 @@ export default function UserManagement() {
       const data = await callAdminApi({ action: "list" });
       const { data: roles } = await supabase.from("user_roles").select("user_id, role");
       const roleMap = new Map(roles?.map((r) => [r.user_id, r.role as AppRole]) ?? []);
-      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name, national_id");
+      const { data: profiles } = await supabase.from("profiles").select("user_id, full_name, national_id, employment_status");
       const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) ?? []);
       const nidMap = new Map(profiles?.map((p) => [p.user_id, (p as any).national_id || ""]) ?? []);
       const empMap = new Map(profiles?.map((p) => [p.user_id, (p as any).employment_status || "Active"]) ?? []);
@@ -119,23 +122,20 @@ export default function UserManagement() {
 
   const openCreate = () => {
     setEditingUser(null);
-    setFormEmail("");
-    setFormName("");
-    setFormPassword("");
-    setFormRole("student");
-    setFormNationalId("");
-    setFormEmploymentStatus("Active");
+    setFormEmail(""); setFormName(""); setFormPassword("");
+    setFormRole("student"); setFormNationalId(""); setFormEmploymentStatus("Active");
     setDialogOpen(true);
   };
 
   const openEdit = (u: UserItem) => {
+    // Don't allow editing super_admin if you're not super_admin
+    if (u.role === "super_admin" && !isSuperAdmin) {
+      toast({ title: "Access denied", description: "Only Super Admin can edit Super Admin users.", variant: "destructive" });
+      return;
+    }
     setEditingUser(u);
-    setFormEmail(u.email);
-    setFormName(u.full_name);
-    setFormPassword("");
-    setFormRole(u.role ?? "student");
-    setFormNationalId(u.national_id);
-    setFormEmploymentStatus(u.employment_status);
+    setFormEmail(u.email); setFormName(u.full_name); setFormPassword("");
+    setFormRole(u.role ?? "student"); setFormNationalId(u.national_id); setFormEmploymentStatus(u.employment_status);
     setDialogOpen(true);
   };
 
@@ -145,7 +145,7 @@ export default function UserManagement() {
       return;
     }
     if (needsNationalId && !formNationalId.trim()) {
-      toast({ title: "National ID required", description: "National ID is required for Admin, Teacher, and Parent roles.", variant: "destructive" });
+      toast({ title: "National ID required", description: "National ID is required for this role.", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -156,8 +156,7 @@ export default function UserManagement() {
       } else {
         if (!formPassword || formPassword.length < 6) {
           toast({ title: "Password required", description: "Min 6 characters.", variant: "destructive" });
-          setSaving(false);
-          return;
+          setSaving(false); return;
         }
         await callAdminApi({ action: "create", email: formEmail, password: formPassword, full_name: formName, role: formRole, national_id: formNationalId.trim(), employment_status: formEmploymentStatus });
         toast({ title: "User created" });
@@ -173,6 +172,9 @@ export default function UserManagement() {
 
   const handleDelete = async () => {
     if (!deleteUser) return;
+    if (deleteUser.role === "super_admin" && !isSuperAdmin) {
+      toast({ title: "Access denied", variant: "destructive" }); return;
+    }
     setSaving(true);
     try {
       await callAdminApi({ action: "delete", user_id: deleteUser.id });
@@ -197,22 +199,16 @@ export default function UserManagement() {
             <Users className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">User Management</h1>
           </div>
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Add User
-          </Button>
+          <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add User</Button>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-6 py-8">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">All Users</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-base">All Users</CardTitle></CardHeader>
           <CardContent>
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
+              <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
             ) : users.length === 0 ? (
               <p className="text-center text-muted-foreground py-12">No users found.</p>
             ) : (
@@ -221,10 +217,10 @@ export default function UserManagement() {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
-                     <TableHead>Role</TableHead>
-                     <TableHead>Status</TableHead>
-                     <TableHead>National ID</TableHead>
-                     <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>National ID</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -234,27 +230,22 @@ export default function UserManagement() {
                       <TableCell>{u.email}</TableCell>
                       <TableCell>
                         {u.role ? (
-                          <Badge variant={roleBadgeVariant[u.role]}>{roleLabels[u.role]}</Badge>
+                          <Badge variant={roleBadgeVariant[u.role] || "outline"}>{roleLabels[u.role] || u.role}</Badge>
                         ) : (
                           <span className="text-muted-foreground text-xs">No role</span>
                         )}
                       </TableCell>
-                       <TableCell>{u.national_id || "—"}</TableCell>
-                       <TableCell>
-                         <Badge variant={u.employment_status === "Active" ? "outline" : u.employment_status === "On Leave" ? "secondary" : "destructive"}>
-                           {u.employment_status}
-                         </Badge>
-                       </TableCell>
+                      <TableCell>
+                        <Badge variant={u.employment_status === "Active" ? "outline" : u.employment_status === "On Leave" ? "secondary" : "destructive"}>
+                          {u.employment_status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{u.national_id || "—"}</TableCell>
                       <TableCell className="text-right space-x-1">
                         <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={u.id === currentUser?.id}
-                          onClick={() => setDeleteUser(u)}
-                        >
+                        <Button variant="ghost" size="icon" disabled={u.id === currentUser?.id} onClick={() => setDeleteUser(u)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </TableCell>
@@ -267,7 +258,6 @@ export default function UserManagement() {
         </Card>
       </div>
 
-      {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -294,11 +284,9 @@ export default function UserManagement() {
             <div className="space-y-2">
               <Label>Role *</Label>
               <Select value={formRole} onValueChange={(v) => setFormRole(v as AppRole)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {ROLES.map((r) => (
+                  {availableRoles.map((r) => (
                     <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
                   ))}
                 </SelectContent>
@@ -310,7 +298,7 @@ export default function UserManagement() {
                 <Input value={formNationalId} onChange={(e) => setFormNationalId(e.target.value)} placeholder="Enter National ID" />
               </div>
             )}
-            {(formRole === "teacher") && (
+            {formRole === "teacher" && (
               <div className="space-y-2">
                 <Label>Employment Status</Label>
                 <Select value={formEmploymentStatus} onValueChange={setFormEmploymentStatus}>
@@ -335,7 +323,6 @@ export default function UserManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirm */}
       <AlertDialog open={!!deleteUser} onOpenChange={(open) => !open && setDeleteUser(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

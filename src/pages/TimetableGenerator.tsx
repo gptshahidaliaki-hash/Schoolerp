@@ -10,27 +10,11 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Loader2, Wand2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Loader2, Wand2, CheckCircle2, AlertTriangle, XCircle, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-
-interface TeachingTask {
-  class_id: string;
-  class_name: string;
-  section_ids: string[];
-  subject_id: string;
-  subject_name: string;
-  teacher_id: string;
-  teacher_name: string;
-  periods_per_week: number;
-}
-
-interface TimeSlot {
-  day: string;
-  period_id: string;
-  period_number: number;
-}
+const MAX_RETRIES = 5;
 
 interface Assignment {
   class_id: string;
@@ -41,8 +25,15 @@ interface Assignment {
   day_of_week: string;
 }
 
+interface UnplacedItem {
+  class_name: string;
+  subject_name: string;
+  teacher_name: string;
+  reason: string;
+}
+
 export default function TimetableGenerator() {
-  const { role } = useAuth();
+  const { isAdmin } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -50,16 +41,17 @@ export default function TimetableGenerator() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<{ total: number; placed: number; unplaced: number } | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [confirmSave, setConfirmSave] = useState(false);
+  const [unplacedItems, setUnplacedItems] = useState<UnplacedItem[]>([]);
+  const [confirmApply, setConfirmApply] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const generate = useCallback(async () => {
     setGenerating(true);
     setProgress(0);
     setResult(null);
+    setUnplacedItems([]);
 
     try {
-      // Load all needed data
       const [periodsRes, classesRes, sectionsRes, subjectsRes, assignmentsRes, profilesRes] = await Promise.all([
         supabase.from("timetable_periods").select("*").order("period_number"),
         supabase.from("classes").select("id, name").order("name"),
@@ -86,99 +78,120 @@ export default function TimetableGenerator() {
       const subjectMap = new Map(subjects.map(s => [s.id, s.name]));
       const classMap = new Map(classes.map(c => [c.id, c.name]));
 
-      // Build teaching tasks: each teacher_assignment = 1 task
-      // Periods per week = total available slots / number of subjects for that class
       const classSubjectCount = new Map<string, number>();
       for (const s of subjects) {
         classSubjectCount.set(s.class_id, (classSubjectCount.get(s.class_id) || 0) + 1);
       }
 
-      const tasks: TeachingTask[] = tAssignments.map(ta => {
+      interface Task {
+        class_id: string; class_name: string; section_ids: (string | null)[];
+        subject_id: string; subject_name: string; teacher_id: string; teacher_name: string;
+        periods_per_week: number;
+      }
+
+      const tasks: Task[] = tAssignments.map(ta => {
         const totalSlots = periods.length * DAYS.length;
         const numSubjects = classSubjectCount.get(ta.class_id) || 1;
-        const periodsPerWeek = Math.max(1, Math.floor(totalSlots / numSubjects));
-        const classSections = sections.filter(s => s.class_id === ta.class_id);
-
+        const ppw = Math.max(1, Math.floor(totalSlots / numSubjects));
+        const cs = sections.filter(s => s.class_id === ta.class_id);
         return {
-          class_id: ta.class_id,
-          class_name: classMap.get(ta.class_id) || "",
-          section_ids: classSections.length > 0 ? classSections.map(s => s.id) : [null as any],
-          subject_id: ta.subject_id,
-          subject_name: subjectMap.get(ta.subject_id) || "",
-          teacher_id: ta.teacher_id,
-          teacher_name: profileMap.get(ta.teacher_id) || "",
-          periods_per_week: periodsPerWeek,
+          class_id: ta.class_id, class_name: classMap.get(ta.class_id) || "",
+          section_ids: cs.length > 0 ? cs.map(s => s.id) : [null],
+          subject_id: ta.subject_id, subject_name: subjectMap.get(ta.subject_id) || "",
+          teacher_id: ta.teacher_id, teacher_name: profileMap.get(ta.teacher_id) || "",
+          periods_per_week: ppw,
         };
       });
 
-      // Sort tasks by periods_per_week descending (hardest to place first)
       tasks.sort((a, b) => b.periods_per_week - a.periods_per_week);
 
-      // Create time slots
-      const timeSlots: TimeSlot[] = [];
-      for (const day of DAYS) {
-        for (const p of periods) {
-          timeSlots.push({ day, period_id: p.id, period_number: p.period_number });
-        }
-      }
-
-      // Constraint tracking
-      const teacherSlots = new Map<string, Set<string>>(); // teacher_id -> Set of "day-period_id"
-      const classSlots = new Map<string, Set<string>>(); // "class_id-section_id" -> Set of "day-period_id"
-
-      const getSlotKey = (day: string, periodId: string) => `${day}-${periodId}`;
-
-      const newAssignments: Assignment[] = [];
+      let bestAssignments: Assignment[] = [];
+      let bestPlaced = 0;
+      let bestUnplaced: UnplacedItem[] = [];
       let totalNeeded = 0;
-      let placed = 0;
 
-      for (const task of tasks) {
-        for (const sectionId of task.section_ids) {
-          let remaining = task.periods_per_week;
-          totalNeeded += remaining;
+      for (let retry = 0; retry < MAX_RETRIES; retry++) {
+        const teacherSlots = new Map<string, Set<string>>();
+        const classSlots = new Map<string, Set<string>>();
+        const newAssignments: Assignment[] = [];
+        const newUnplaced: UnplacedItem[] = [];
+        let needed = 0;
+        let placed = 0;
 
-          // Shuffle time slots for randomness
-          const shuffled = [...timeSlots].sort(() => Math.random() - 0.5);
+        const getKey = (day: string, pid: string) => `${day}-${pid}`;
 
-          for (const slot of shuffled) {
-            if (remaining <= 0) break;
+        for (const task of tasks) {
+          for (const sectionId of task.section_ids) {
+            let remaining = task.periods_per_week;
+            needed += remaining;
 
-            const slotKey = getSlotKey(slot.day, slot.period_id);
-            const classKey = `${task.class_id}-${sectionId || "none"}`;
+            const shuffledSlots = DAYS.flatMap(day =>
+              periods.map(p => ({ day, period_id: p.id, period_number: p.period_number }))
+            ).sort(() => Math.random() - 0.5);
 
-            // Check teacher conflict
-            const teacherSet = teacherSlots.get(task.teacher_id) || new Set();
-            if (teacherSet.has(slotKey)) continue;
+            // Track days used to spread across week
+            const daysUsed = new Map<string, number>();
 
-            // Check class conflict
-            const classSet = classSlots.get(classKey) || new Set();
-            if (classSet.has(slotKey)) continue;
+            for (const slot of shuffledSlots) {
+              if (remaining <= 0) break;
 
-            // Place assignment
-            teacherSet.add(slotKey);
-            teacherSlots.set(task.teacher_id, teacherSet);
-            classSet.add(slotKey);
-            classSlots.set(classKey, classSet);
+              const slotKey = getKey(slot.day, slot.period_id);
+              const classKey = `${task.class_id}-${sectionId || "none"}`;
 
-            newAssignments.push({
-              class_id: task.class_id,
-              section_id: sectionId || null,
-              subject_id: task.subject_id,
-              teacher_id: task.teacher_id,
-              period_id: slot.period_id,
-              day_of_week: slot.day,
-            });
+              // Check teacher conflict
+              const teacherSet = teacherSlots.get(task.teacher_id) || new Set();
+              if (teacherSet.has(slotKey)) continue;
 
-            remaining--;
-            placed++;
+              // Check class conflict
+              const classSet = classSlots.get(classKey) || new Set();
+              if (classSet.has(slotKey)) continue;
+
+              // Spread across days - max 2 per day per subject
+              const dayCount = daysUsed.get(slot.day) || 0;
+              if (dayCount >= 2) continue;
+
+              teacherSet.add(slotKey);
+              teacherSlots.set(task.teacher_id, teacherSet);
+              classSet.add(slotKey);
+              classSlots.set(classKey, classSet);
+              daysUsed.set(slot.day, dayCount + 1);
+
+              newAssignments.push({
+                class_id: task.class_id, section_id: sectionId,
+                subject_id: task.subject_id, teacher_id: task.teacher_id,
+                period_id: slot.period_id, day_of_week: slot.day,
+              });
+
+              remaining--;
+              placed++;
+            }
+
+            if (remaining > 0) {
+              newUnplaced.push({
+                class_name: task.class_name, subject_name: task.subject_name,
+                teacher_name: task.teacher_name,
+                reason: remaining === task.periods_per_week ? "No free slot available" : `${remaining} slots could not be placed`,
+              });
+            }
           }
-
-          setProgress(Math.round((placed / Math.max(totalNeeded, 1)) * 100));
         }
+
+        totalNeeded = needed;
+        if (placed > bestPlaced) {
+          bestPlaced = placed;
+          bestAssignments = newAssignments;
+          bestUnplaced = newUnplaced;
+        }
+
+        setProgress(Math.round(((retry + 1) / MAX_RETRIES) * 100));
+
+        // If ≥90% placed, stop
+        if (placed / Math.max(needed, 1) >= 0.9) break;
       }
 
-      setAssignments(newAssignments);
-      setResult({ total: totalNeeded, placed, unplaced: totalNeeded - placed });
+      setAssignments(bestAssignments);
+      setUnplacedItems(bestUnplaced);
+      setResult({ total: totalNeeded, placed: bestPlaced, unplaced: totalNeeded - bestPlaced });
       setProgress(100);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -187,22 +200,16 @@ export default function TimetableGenerator() {
     }
   }, [toast]);
 
-  const handleSave = async () => {
+  const handleApply = async () => {
     setSaving(true);
     try {
-      // Clear existing timetable
       await supabase.from("timetable").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-
-      // Insert in batches
-      const batchSize = 50;
-      for (let i = 0; i < assignments.length; i += batchSize) {
-        const batch = assignments.slice(i, i + batchSize);
-        const { error } = await supabase.from("timetable").insert(batch);
+      for (let i = 0; i < assignments.length; i += 50) {
+        const { error } = await supabase.from("timetable").insert(assignments.slice(i, i + 50));
         if (error) throw error;
       }
-
-      toast({ title: "Timetable saved", description: `${assignments.length} slots created.` });
-      setConfirmSave(false);
+      toast({ title: "Timetable applied", description: `${assignments.length} slots saved.` });
+      setConfirmApply(false);
       navigate("/timetable");
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -211,7 +218,16 @@ export default function TimetableGenerator() {
     }
   };
 
-  if (role !== "admin") {
+  const handleDiscard = () => {
+    setResult(null);
+    setAssignments([]);
+    setUnplacedItems([]);
+    toast({ title: "Discarded", description: "Generated timetable was discarded." });
+  };
+
+  const placementPct = result ? Math.round((result.placed / Math.max(result.total, 1)) * 100) : 0;
+
+  if (!isAdmin) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background">
         <p className="text-muted-foreground">Admin access only.</p>
@@ -227,7 +243,7 @@ export default function TimetableGenerator() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <Wand2 className="h-5 w-5 text-primary" />
-          <h1 className="text-lg font-semibold text-foreground">Automatic Timetable Generator</h1>
+          <h1 className="text-lg font-semibold text-foreground">Smart Timetable Assistant</h1>
         </div>
       </header>
 
@@ -236,80 +252,107 @@ export default function TimetableGenerator() {
           <CardHeader>
             <CardTitle>Generate Timetable</CardTitle>
             <CardDescription>
-              Uses constraint-based scheduling to automatically create a weekly timetable from your classes, subjects, teachers, and periods.
-              Existing timetable will be replaced.
+              Uses constraint-based scheduling with multiple retry attempts to create an optimal weekly timetable.
+              Preview results before applying.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button onClick={generate} disabled={generating} size="lg">
               {generating ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating ({MAX_RETRIES} attempts)...</>
               ) : (
                 <><Wand2 className="mr-2 h-4 w-4" /> Generate Timetable</>
               )}
             </Button>
-
             {generating && (
               <div>
                 <Progress value={progress} className="h-2" />
-                <p className="text-xs text-muted-foreground mt-1">{progress}% complete</p>
+                <p className="text-xs text-muted-foreground mt-1">{progress}% — trying best placement...</p>
               </div>
             )}
           </CardContent>
         </Card>
 
         {result && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                {result.unplaced === 0 ? (
-                  <><CheckCircle2 className="h-4 w-4 text-primary" /> Generation Complete</>
-                ) : (
-                  <><AlertTriangle className="h-4 w-4 text-destructive" /> Generation Complete (with conflicts)</>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="p-4 rounded-lg bg-muted">
-                  <p className="text-2xl font-bold text-foreground">{result.total}</p>
-                  <p className="text-xs text-muted-foreground">Total Needed</p>
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  {placementPct >= 90 ? (
+                    <><CheckCircle2 className="h-5 w-5 text-green-500" /> Timetable Preview — {placementPct}% Placed</>
+                  ) : (
+                    <><AlertTriangle className="h-5 w-5 text-yellow-500" /> Timetable Preview — {placementPct}% Placed</>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="p-4 rounded-lg bg-muted">
+                    <p className="text-2xl font-bold text-foreground">{result.total}</p>
+                    <p className="text-xs text-muted-foreground">Total Slots</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-green-100 dark:bg-green-900/20">
+                    <p className="text-2xl font-bold text-green-600">{result.placed}</p>
+                    <p className="text-xs text-muted-foreground">Placed</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-destructive/10">
+                    <p className="text-2xl font-bold text-destructive">{result.unplaced}</p>
+                    <p className="text-xs text-muted-foreground">Unplaced</p>
+                  </div>
                 </div>
-                <div className="p-4 rounded-lg bg-primary/10">
-                  <p className="text-2xl font-bold text-primary">{result.placed}</p>
-                  <p className="text-xs text-muted-foreground">Placed</p>
-                </div>
-                <div className="p-4 rounded-lg bg-destructive/10">
-                  <p className="text-2xl font-bold text-destructive">{result.unplaced}</p>
-                  <p className="text-xs text-muted-foreground">Unplaced</p>
-                </div>
-              </div>
 
-              <div className="flex gap-2">
-                <Button onClick={() => setConfirmSave(true)}>
-                  Save to Timetable
-                </Button>
-                <Button variant="outline" onClick={generate}>
-                  Regenerate
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex gap-2">
+                  <Button onClick={() => setConfirmApply(true)} className="bg-green-600 hover:bg-green-700">
+                    <CheckCircle2 className="mr-2 h-4 w-4" /> Apply Timetable
+                  </Button>
+                  <Button variant="outline" onClick={generate}>
+                    <Wand2 className="mr-2 h-4 w-4" /> Regenerate
+                  </Button>
+                  <Button variant="destructive" onClick={handleDiscard}>
+                    <Trash2 className="mr-2 h-4 w-4" /> Discard
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {unplacedItems.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <XCircle className="h-4 w-4 text-destructive" /> Unplaced Slots ({unplacedItems.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {unplacedItems.map((item, i) => (
+                      <div key={i} className="flex items-center justify-between text-sm p-2 rounded bg-muted">
+                        <div>
+                          <span className="font-medium">{item.class_name}</span>
+                          <span className="text-muted-foreground"> · {item.subject_name} · {item.teacher_name}</span>
+                        </div>
+                        <Badge variant="outline" className="text-xs">{item.reason}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
       </div>
 
-      <AlertDialog open={confirmSave} onOpenChange={setConfirmSave}>
+      <AlertDialog open={confirmApply} onOpenChange={setConfirmApply}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Replace Existing Timetable?</AlertDialogTitle>
+            <AlertDialogTitle>Apply Generated Timetable?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete the current timetable and save the generated one ({assignments.length} slots). This cannot be undone.
+              This will replace the current timetable with {assignments.length} new slots. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Replace & Save"}
+            <AlertDialogAction onClick={handleApply} disabled={saving}>
+              {saving ? "Applying…" : "Apply Timetable"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

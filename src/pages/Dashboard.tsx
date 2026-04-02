@@ -1,20 +1,22 @@
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, type AppRole } from "@/hooks/useAuth";
 import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive, Eye, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const roleConfig = {
-  admin: { label: "Administrator", icon: UserCheck, color: "default" as const },
-  teacher: { label: "Teacher", icon: BookOpen, color: "secondary" as const },
-  student: { label: "Student", icon: GraduationCap, color: "secondary" as const },
-  parent: { label: "Parent", icon: Users, color: "outline" as const },
+const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
+  super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
+  admin: { label: "Administrator", icon: UserCheck, color: "default" },
+  teacher: { label: "Teacher", icon: BookOpen, color: "secondary" },
+  student: { label: "Student", icon: GraduationCap, color: "secondary" },
+  parent: { label: "Parent", icon: Users, color: "outline" },
+  viewer: { label: "Viewer", icon: Eye, color: "outline" },
 };
 
 export default function Dashboard() {
-  const { user, role, signOut } = useAuth();
+  const { user, role, signOut, isAdmin, isViewer } = useAuth();
   const { settings } = useSchoolSettings();
   const navigate = useNavigate();
   const schoolName = settings?.school_name || "School ERP";
@@ -33,7 +35,7 @@ export default function Dashboard() {
     );
   }
 
-  const config = roleConfig[role];
+  const config = roleConfig[role] || roleConfig.admin;
 
   return (
     <main className="min-h-screen bg-background">
@@ -57,7 +59,7 @@ export default function Dashboard() {
       <div className="mx-auto max-w-5xl px-6 py-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
-        {role === "admin" && (
+        {isAdmin && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <DashCard icon={Users} title="Users" desc="Manage all users and roles" onClick={() => navigate("/users")} />
             <DashCard icon={BookOpen} title="Classes" desc="Manage classes & sections" onClick={() => navigate("/classes")} />
@@ -69,7 +71,7 @@ export default function Dashboard() {
             <DashCard icon={BarChart3} title="Reports" desc="Analytics & summaries" onClick={() => navigate("/reports")} />
             <DashCard icon={Calendar} title="Timetable" desc="Periods, schedules & substitutions" onClick={() => navigate("/timetable")} />
             <DashCard icon={Monitor} title="Live Dashboard" desc="Real-time school overview" onClick={() => navigate("/live-dashboard")} />
-            <DashCard icon={Wand2} title="Auto Timetable" desc="Generate timetable automatically" onClick={() => navigate("/timetable-generator")} />
+            <DashCard icon={Wand2} title="Smart Timetable" desc="Generate timetable automatically" onClick={() => navigate("/timetable-generator")} />
             <DashCard icon={ArrowUpCircle} title="Promotion" desc="Promote students to next class" onClick={() => navigate("/promotion")} />
             <DashCard icon={Upload} title="Import Students" desc="Bulk import from Excel/CSV" onClick={() => navigate("/import")} />
             <DashCard icon={IdCard} title="ID Cards" desc="Generate student ID cards" onClick={() => navigate("/id-cards")} />
@@ -78,6 +80,18 @@ export default function Dashboard() {
             <DashCard icon={Database} title="Demo Data" desc="Load or reset sample data" onClick={() => navigate("/demo-data")} />
             <DashCard icon={HardDrive} title="Backup" desc="Download system backup" onClick={() => navigate("/backup")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
+            <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
+          </div>
+        )}
+
+        {isViewer && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <DashCard icon={GraduationCap} title="Students" desc="View student records" onClick={() => navigate("/students")} />
+            <DashCard icon={ClipboardCheck} title="Attendance" desc="View attendance records" onClick={() => navigate("/attendance")} />
+            <DashCard icon={FileText} title="Exams & Results" desc="View exam results" onClick={() => navigate("/exams")} />
+            <DashCard icon={BarChart3} title="Reports" desc="View analytics" onClick={() => navigate("/reports")} />
+            <DashCard icon={Calendar} title="Timetable" desc="View schedules" onClick={() => navigate("/timetable")} />
+            <DashCard icon={Monitor} title="Live Dashboard" desc="Real-time overview" onClick={() => navigate("/live-dashboard")} />
             <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>
         )}
