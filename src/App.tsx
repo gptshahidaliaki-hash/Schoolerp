@@ -68,6 +68,7 @@ const App = () => (
               <Route path="/demo-data" element={<ProtectedRoute allowedRoles={["admin"]}><DemoDataManager /></ProtectedRoute>} />
               <Route path="/backup" element={<ProtectedRoute allowedRoles={["admin"]}><BackupExport /></ProtectedRoute>} />
               <Route path="/guide" element={<ProtectedRoute><HelpGuide /></ProtectedRoute>} />
+              <Route path="/demo-view" element={<DemoView />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
             </Routes>
           </BrowserRouter>
