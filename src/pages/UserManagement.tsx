@@ -20,7 +20,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Pencil, Trash2, Users, Loader2 } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, Trash2, Users, Loader2, Filter } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface UserItem {
@@ -33,13 +33,13 @@ interface UserItem {
   created_at: string;
 }
 
-const roleBadgeVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  super_admin: "destructive",
-  admin: "default",
-  teacher: "secondary",
-  student: "secondary",
-  parent: "outline",
-  viewer: "outline",
+const roleBadgeColors: Record<string, string> = {
+  super_admin: "bg-foreground text-background",
+  admin: "bg-primary text-primary-foreground",
+  teacher: "bg-green-600 text-white",
+  student: "bg-secondary text-secondary-foreground",
+  parent: "bg-orange-500 text-white",
+  viewer: "bg-muted text-muted-foreground border",
 };
 
 const roleLabels: Record<string, string> = {
@@ -61,6 +61,7 @@ export default function UserManagement() {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<string>("all");
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
@@ -74,7 +75,6 @@ export default function UserManagement() {
   const [deleteUser, setDeleteUser] = useState<UserItem | null>(null);
 
   const needsNationalId = formRole !== "student" && formRole !== "viewer";
-  // Only super_admin can create/manage super_admin and admin roles
   const isSuperAdmin = currentRole === "super_admin";
   const availableRoles = isSuperAdmin ? ROLES : ROLES.filter(r => r !== "super_admin");
 
@@ -120,6 +120,8 @@ export default function UserManagement() {
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
+  const filteredUsers = roleFilter === "all" ? users : users.filter(u => (u.role || "none") === roleFilter);
+
   const openCreate = () => {
     setEditingUser(null);
     setFormEmail(""); setFormName(""); setFormPassword("");
@@ -128,7 +130,6 @@ export default function UserManagement() {
   };
 
   const openEdit = (u: UserItem) => {
-    // Don't allow editing super_admin if you're not super_admin
     if (u.role === "super_admin" && !isSuperAdmin) {
       toast({ title: "Access denied", description: "Only Super Admin can edit Super Admin users.", variant: "destructive" });
       return;
@@ -191,7 +192,7 @@ export default function UserManagement() {
   return (
     <main className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 sm:px-6 py-4 flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
               <ArrowLeft className="h-4 w-4" />
@@ -199,67 +200,88 @@ export default function UserManagement() {
             <Users className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">User Management</h1>
           </div>
-          <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add User</Button>
+          <Button onClick={openCreate} className="shrink-0"><Plus className="mr-2 h-4 w-4" /> Add User</Button>
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-6 py-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
+        {/* Role filter */}
+        <div className="flex items-center gap-2 mb-4 flex-wrap">
+          <Filter className="h-4 w-4 text-muted-foreground" />
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger className="w-[160px]"><SelectValue placeholder="Filter by role" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              {ROLES.map(r => (
+                <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-sm text-muted-foreground">{filteredUsers.length} user(s)</span>
+        </div>
+
         <Card>
           <CardHeader><CardTitle className="text-base">All Users</CardTitle></CardHeader>
           <CardContent>
             {loading ? (
               <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-            ) : users.length === 0 ? (
+            ) : filteredUsers.length === 0 ? (
               <p className="text-center text-muted-foreground py-12">No users found.</p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>National ID</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((u) => (
-                    <TableRow key={u.id}>
-                      <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
-                      <TableCell>{u.email}</TableCell>
-                      <TableCell>
-                        {u.role ? (
-                          <Badge variant={roleBadgeVariant[u.role] || "outline"}>{roleLabels[u.role] || u.role}</Badge>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">No role</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={u.employment_status === "Active" ? "outline" : u.employment_status === "On Leave" ? "secondary" : "destructive"}>
-                          {u.employment_status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{u.national_id || "—"}</TableCell>
-                      <TableCell className="text-right space-x-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" disabled={u.id === currentUser?.id} onClick={() => setDeleteUser(u)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <div className="overflow-x-auto -mx-6">
+                <div className="min-w-[700px] px-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>National ID</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredUsers.map((u) => (
+                        <TableRow key={u.id}>
+                          <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
+                          <TableCell className="max-w-[160px] truncate">{u.email}</TableCell>
+                          <TableCell>
+                            {u.role ? (
+                              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleBadgeColors[u.role] || ""}`}>
+                                {roleLabels[u.role] || u.role}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">No role</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={u.employment_status === "Active" ? "outline" : u.employment_status === "On Leave" ? "secondary" : "destructive"}>
+                              {u.employment_status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{u.national_id || "—"}</TableCell>
+                          <TableCell className="text-right space-x-1">
+                            <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" disabled={u.id === currentUser?.id} onClick={() => setDeleteUser(u)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingUser ? "Edit User" : "Create User"}</DialogTitle>
             <DialogDescription>
@@ -267,13 +289,15 @@ export default function UserManagement() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label>Full Name *</Label>
-              <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="John Doe" />
-            </div>
-            <div className="space-y-2">
-              <Label>Email *</Label>
-              <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="user@school.com" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Full Name *</Label>
+                <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="John Doe" />
+              </div>
+              <div className="space-y-2">
+                <Label>Email *</Label>
+                <Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="user@school.com" />
+              </div>
             </div>
             {!editingUser && (
               <div className="space-y-2">
@@ -281,16 +305,32 @@ export default function UserManagement() {
                 <Input type="password" value={formPassword} onChange={(e) => setFormPassword(e.target.value)} placeholder="Min 6 characters" />
               </div>
             )}
-            <div className="space-y-2">
-              <Label>Role *</Label>
-              <Select value={formRole} onValueChange={(v) => setFormRole(v as AppRole)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {availableRoles.map((r) => (
-                    <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Role *</Label>
+                <Select value={formRole} onValueChange={(v) => setFormRole(v as AppRole)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {availableRoles.map((r) => (
+                      <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {formRole === "teacher" && (
+                <div className="space-y-2">
+                  <Label>Employment Status</Label>
+                  <Select value={formEmploymentStatus} onValueChange={setFormEmploymentStatus}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="On Leave">On Leave</SelectItem>
+                      <SelectItem value="Resigned">Resigned</SelectItem>
+                      <SelectItem value="Terminated">Terminated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
             {needsNationalId && (
               <div className="space-y-2">
@@ -298,24 +338,10 @@ export default function UserManagement() {
                 <Input value={formNationalId} onChange={(e) => setFormNationalId(e.target.value)} placeholder="Enter National ID" />
               </div>
             )}
-            {formRole === "teacher" && (
-              <div className="space-y-2">
-                <Label>Employment Status</Label>
-                <Select value={formEmploymentStatus} onValueChange={setFormEmploymentStatus}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Active">Active</SelectItem>
-                    <SelectItem value="On Leave">On Leave</SelectItem>
-                    <SelectItem value="Resigned">Resigned</SelectItem>
-                    <SelectItem value="Terminated">Terminated</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving}>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setDialogOpen(false)} className="w-full sm:w-auto">Cancel</Button>
+            <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {editingUser ? "Save Changes" : "Create User"}
             </Button>

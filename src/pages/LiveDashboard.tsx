@@ -3,8 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Loader2, Monitor, Clock, AlertTriangle, RefreshCw, Maximize, BookOpen, User } from "lucide-react";
+import { ArrowLeft, Loader2, Monitor, Clock, AlertTriangle, RefreshCw, Maximize, Minimize, BookOpen, User, Activity } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { ViewerBanner } from "@/components/ViewerBanner";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -30,7 +31,7 @@ interface LiveCard {
 }
 
 export default function LiveDashboard() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isViewer } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [currentPeriod, setCurrentPeriod] = useState<PeriodSlot | null>(null);
@@ -39,10 +40,10 @@ export default function LiveDashboard() {
   const [lastRefresh, setLastRefresh] = useState(new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [noTimetable, setNoTimetable] = useState(false);
+  const [liveTime, setLiveTime] = useState(new Date());
 
   const today = new Date();
   const dayName = DAYS[today.getDay()];
-  const currentTime = today.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   const parseTime = (t: string) => {
     const [h, m] = t.split(":").map(Number);
@@ -50,6 +51,12 @@ export default function LiveDashboard() {
     d.setHours(h, m, 0, 0);
     return d;
   };
+
+  // Live clock
+  useEffect(() => {
+    const i = setInterval(() => setLiveTime(new Date()), 1000);
+    return () => clearInterval(i);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -183,30 +190,50 @@ export default function LiveDashboard() {
     return "border-green-500 bg-green-50 dark:bg-green-900/10 shadow-green-500/20";
   };
 
-  if (!isAdmin) {
+  const activeCount = cards.filter(c => !c.is_absent || c.substitute_name).length;
+
+  if (!isAdmin && !isViewer) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background">
-        <p className="text-muted-foreground">Admin access only.</p>
+        <p className="text-muted-foreground">Admin or Viewer access only.</p>
       </main>
     );
   }
 
   return (
     <main className="min-h-screen bg-background">
+      {isViewer && <ViewerBanner />}
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3 flex-wrap gap-2">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+            {!isFullscreen && (
+              <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            )}
             <Monitor className="h-5 w-5 text-primary" />
-            <h1 className="text-lg font-semibold text-foreground">Live School Dashboard</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm font-medium text-foreground">{dayName}</p>
-              <p className="text-xs text-muted-foreground">{currentTime}</p>
+            <div>
+              <h1 className="text-lg font-bold text-foreground">LIVE SCHOOL ACTIVITY</h1>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{dayName}</span>
+                <span>•</span>
+                <span className="font-mono">{liveTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                {currentPeriod && (
+                  <>
+                    <span>•</span>
+                    <span>Period {currentPeriod.period_number}</span>
+                  </>
+                )}
+              </div>
             </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {cards.length > 0 && (
+              <Badge variant="outline" className="text-sm px-3 py-1">
+                <Activity className="h-3 w-3 mr-1" />
+                Active: {activeCount} / {cards.length}
+              </Badge>
+            )}
             {currentPeriod && countdown && (
               <Badge variant="secondary" className="animate-pulse text-sm px-3 py-1">
                 <Clock className="h-3 w-3 mr-1" /> {countdown}
@@ -216,19 +243,19 @@ export default function LiveDashboard() {
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             </Button>
             <Button variant="outline" size="sm" onClick={toggleFullscreen}>
-              <Maximize className="h-4 w-4" />
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-6 py-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6">
         {currentPeriod && (
-          <div className="mb-4 flex items-center gap-2">
+          <div className="mb-4 flex items-center gap-2 flex-wrap">
             <Badge variant="default" className="text-sm">
               Period {currentPeriod.period_number} · {currentPeriod.start_time} – {currentPeriod.end_time}
             </Badge>
-            <span className="text-sm text-muted-foreground">Last refresh: {lastRefresh.toLocaleTimeString()}</span>
+            <span className="text-xs text-muted-foreground">Last refresh: {lastRefresh.toLocaleTimeString()}</span>
           </div>
         )}
 
@@ -237,15 +264,17 @@ export default function LiveDashboard() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : noTimetable ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center py-20 text-center px-4">
             <AlertTriangle className="h-12 w-12 text-yellow-500 mb-4" />
             <h2 className="text-xl font-semibold text-foreground mb-2">⚠ Timetable not generated</h2>
             <p className="text-muted-foreground max-w-md">
               No timetable data found for {dayName}. Generate a timetable from the Smart Timetable Assistant or add entries manually.
             </p>
-            <Button className="mt-4" onClick={() => navigate("/timetable-generator")}>
-              Generate Timetable
-            </Button>
+            {isAdmin && (
+              <Button className="mt-4" onClick={() => navigate("/timetable-generator")}>
+                Generate Timetable
+              </Button>
+            )}
           </div>
         ) : cards.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -254,7 +283,7 @@ export default function LiveDashboard() {
             <p className="text-muted-foreground">School hours have ended or haven't started yet.</p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {cards.map((card, i) => (
               <div
                 key={i}
@@ -285,12 +314,12 @@ export default function LiveDashboard() {
                   <div className="flex items-center gap-2 text-sm">
                     <User className="h-4 w-4 text-muted-foreground shrink-0" />
                     {card.substitute_name ? (
-                      <div>
+                      <div className="min-w-0">
                         <span className="line-through text-muted-foreground text-xs">{card.teacher_name}</span>
                         <span className="ml-1 font-medium text-foreground">{card.substitute_name}</span>
                       </div>
                     ) : (
-                      <span className={`${card.is_absent ? "text-destructive font-medium" : "text-foreground"}`}>
+                      <span className={`truncate ${card.is_absent ? "text-destructive font-medium" : "text-foreground"}`}>
                         {card.teacher_name} {card.is_absent && "(Absent)"}
                       </span>
                     )}
@@ -304,13 +333,20 @@ export default function LiveDashboard() {
                 </div>
 
                 {/* Next */}
-                {card.next_subject && (
+                {card.next_subject ? (
                   <div className="border-t pt-2 mt-2">
                     <p className="text-xs text-muted-foreground mb-1">Next:</p>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-blue-600 dark:text-blue-400">{card.next_subject}</span>
-                      <span className="text-muted-foreground">{card.next_teacher}</span>
+                    <div className="flex items-center justify-between text-xs gap-1">
+                      <span className="font-medium text-blue-600 dark:text-blue-400 truncate">{card.next_subject}</span>
+                      <span className="text-muted-foreground truncate">{card.next_teacher}</span>
                     </div>
+                    {card.next_start && (
+                      <p className="text-xs text-muted-foreground mt-1">Starts {card.next_start}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="border-t pt-2 mt-2">
+                    <p className="text-xs text-muted-foreground italic">No next class scheduled</p>
                   </div>
                 )}
               </div>
