@@ -31,6 +31,7 @@ import DemoDataManager from "./pages/DemoDataManager";
 import BackupExport from "./pages/BackupExport";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
+import DemoView from "./pages/DemoView";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +68,7 @@ const App = () => (
               <Route path="/demo-data" element={<ProtectedRoute allowedRoles={["admin"]}><DemoDataManager /></ProtectedRoute>} />
               <Route path="/backup" element={<ProtectedRoute allowedRoles={["admin"]}><BackupExport /></ProtectedRoute>} />
               <Route path="/guide" element={<ProtectedRoute><HelpGuide /></ProtectedRoute>} />
+              <Route path="/demo-view" element={<DemoView />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
             </Routes>
           </BrowserRouter>

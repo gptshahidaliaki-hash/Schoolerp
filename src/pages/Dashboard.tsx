@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive, Eye, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { ViewerBanner } from "@/components/ViewerBanner";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
   super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
@@ -39,8 +40,9 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-background">
+      {isViewer && <ViewerBanner />}
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 sm:px-6 py-4 flex-wrap gap-2">
           <div className="flex items-center gap-3">
             {settings?.logo_url && (
               <img src={settings.logo_url} alt="Logo" className="h-8 w-8 rounded object-contain" />
@@ -56,7 +58,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-6 py-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
         {isAdmin && (
