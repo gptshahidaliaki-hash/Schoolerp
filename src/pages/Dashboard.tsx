@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive, Eye, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { ViewerBanner } from "@/components/ViewerBanner";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
   super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
