@@ -31,6 +31,7 @@ import DemoDataManager from "./pages/DemoDataManager";
 import BackupExport from "./pages/BackupExport";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
+import DemoView from "./pages/DemoView";
 
 const queryClient = new QueryClient();
 
