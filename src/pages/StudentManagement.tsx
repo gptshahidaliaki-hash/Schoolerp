@@ -30,7 +30,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 interface ClassItem { id: string; name: string; }
 interface SectionItem { id: string; name: string; class_id: string; }
-interface ParentUser { user_id: string; full_name: string; }
+interface ParentUser { user_id: string; full_name: string; national_id?: string; }
 
 interface StudentItem {
   id: string;
@@ -50,10 +50,10 @@ interface StudentItem {
   class_name?: string;
   section_name?: string;
   parent_name?: string;
+  parent_national_id?: string;
 }
 
 interface DocItem { id: string; file_name: string; file_url: string; uploaded_at: string; }
-
 const genderOptions = ["male", "female"];
 const STATUS_OPTIONS = ["Active", "Transferred", "Withdrawn", "Graduated", "Suspended"];
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -76,7 +76,8 @@ export default function StudentManagement() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Active");
-
+  const [classFilter, setClassFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
   // Form state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentItem | null>(null);
@@ -109,8 +110,8 @@ export default function StudentManagement() {
       const [classRes, sectionRes, parentRes, studentRes] = await Promise.all([
         supabase.from("classes").select("id, name").order("name"),
         supabase.from("sections").select("id, name, class_id").order("name"),
-        supabase.from("profiles").select("user_id, full_name").then(async (profileRes) => {
-          const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent");
+        supabase.from("profiles").select("user_id, full_name, national_id").then(async (profileRes) => {
+          const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent" as any);
           const parentIds = new Set(parentRoles?.map((r) => r.user_id) ?? []);
           return { data: profileRes.data?.filter((p) => parentIds.has(p.user_id)) ?? [] };
         }),
@@ -122,11 +123,12 @@ export default function StudentManagement() {
       const parentList = parentRes.data ?? [];
       setClasses(clsList);
       setSections(secList);
-      setParents(parentList);
+      setParents(parentList as any);
 
       const classMap = new Map(clsList.map((c) => [c.id, c.name]));
       const secMap = new Map(secList.map((s) => [s.id, s.name]));
       const parentMap = new Map(parentList.map((p) => [p.user_id, p.full_name]));
+      const parentNidMap = new Map(parentList.map((p: any) => [p.user_id, p.national_id || ""]));
 
       const mapped: StudentItem[] = (studentRes.data ?? []).map((s: any) => ({
         ...s,
@@ -137,6 +139,7 @@ export default function StudentManagement() {
         class_name: classMap.get(s.class_id) ?? "",
         section_name: secMap.get(s.section_id) ?? "",
         parent_name: parentMap.get(s.parent_id) ?? "",
+        parent_national_id: parentNidMap.get(s.parent_id) ?? "",
       }));
       setStudents(mapped);
     } catch (err: any) {
@@ -299,11 +302,18 @@ export default function StudentManagement() {
 
   const filtered = students.filter((s) => {
     const q = search.toLowerCase();
-    const matchesSearch = s.full_name.toLowerCase().includes(q) || (s.class_name ?? "").toLowerCase().includes(q) || s.phone.includes(q);
+    const matchesSearch = !q || s.full_name.toLowerCase().includes(q) 
+      || (s.class_name ?? "").toLowerCase().includes(q) 
+      || (s.section_name ?? "").toLowerCase().includes(q)
+      || s.phone.includes(q)
+      || (s.parent_name ?? "").toLowerCase().includes(q)
+      || (s.parent_national_id ?? "").toLowerCase().includes(q)
+      || (s.student_id ?? "").toLowerCase().includes(q);
     const matchesStatus = statusFilter === "all" || s.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesClass = classFilter === "all" || s.class_id === classFilter;
+    const matchesGender = genderFilter === "all" || s.gender === genderFilter;
+    return matchesSearch && matchesStatus && matchesClass && matchesGender;
   });
-
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
 
   return (
@@ -321,8 +331,9 @@ export default function StudentManagement() {
             <ExportButtons
               data={filtered.map((s) => ({
                 student_id: s.student_id || "", student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
-                gender: s.gender, parent: s.parent_name || "", phone: s.phone || "",
-                status: s.status, admission_date: s.admission_date,
+                gender: s.gender, parent_name: s.parent_name || "", parent_phone: s.phone || "",
+                parent_national_id: s.parent_national_id || "",
+                date_of_birth: s.date_of_birth || "", admission_date: s.admission_date, status: s.status,
               }))}
               filename="students"
             />
@@ -334,13 +345,34 @@ export default function StudentManagement() {
       </header>
 
       <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="relative max-w-sm flex-1">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative min-w-[200px] flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Search by name, class, phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input className="pl-9" placeholder="Name, class, parent, CNIC, phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
+          <Select value={classFilter} onValueChange={setClassFilter}>
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="Class" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Classes</SelectItem>
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={genderFilter} onValueChange={setGenderFilter}>
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="Gender" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Genders</SelectItem>
+              <SelectItem value="male">Male</SelectItem>
+              <SelectItem value="female">Female</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-36">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -351,7 +383,6 @@ export default function StudentManagement() {
             </SelectContent>
           </Select>
         </div>
-
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Students ({filtered.length})</CardTitle>
