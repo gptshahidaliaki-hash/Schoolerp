@@ -110,7 +110,7 @@ export default function StudentManagement() {
       const [classRes, sectionRes, parentRes, studentRes] = await Promise.all([
         supabase.from("classes").select("id, name").order("name"),
         supabase.from("sections").select("id, name, class_id").order("name"),
-        supabase.from("profiles").select("user_id, full_name").then(async (profileRes) => {
+        supabase.from("profiles").select("user_id, full_name, national_id").then(async (profileRes) => {
           const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent" as any);
           const parentIds = new Set(parentRoles?.map((r) => r.user_id) ?? []);
           return { data: profileRes.data?.filter((p) => parentIds.has(p.user_id)) ?? [] };
@@ -123,11 +123,12 @@ export default function StudentManagement() {
       const parentList = parentRes.data ?? [];
       setClasses(clsList);
       setSections(secList);
-      setParents(parentList);
+      setParents(parentList as any);
 
       const classMap = new Map(clsList.map((c) => [c.id, c.name]));
       const secMap = new Map(secList.map((s) => [s.id, s.name]));
       const parentMap = new Map(parentList.map((p) => [p.user_id, p.full_name]));
+      const parentNidMap = new Map(parentList.map((p: any) => [p.user_id, p.national_id || ""]));
 
       const mapped: StudentItem[] = (studentRes.data ?? []).map((s: any) => ({
         ...s,
@@ -138,6 +139,7 @@ export default function StudentManagement() {
         class_name: classMap.get(s.class_id) ?? "",
         section_name: secMap.get(s.section_id) ?? "",
         parent_name: parentMap.get(s.parent_id) ?? "",
+        parent_national_id: parentNidMap.get(s.parent_id) ?? "",
       }));
       setStudents(mapped);
     } catch (err: any) {
