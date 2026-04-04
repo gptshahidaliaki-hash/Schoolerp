@@ -30,7 +30,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 interface ClassItem { id: string; name: string; }
 interface SectionItem { id: string; name: string; class_id: string; }
-interface ParentUser { user_id: string; full_name: string; }
+interface ParentUser { user_id: string; full_name: string; national_id?: string; }
 
 interface StudentItem {
   id: string;
@@ -50,10 +50,10 @@ interface StudentItem {
   class_name?: string;
   section_name?: string;
   parent_name?: string;
+  parent_national_id?: string;
 }
 
 interface DocItem { id: string; file_name: string; file_url: string; uploaded_at: string; }
-
 const genderOptions = ["male", "female"];
 const STATUS_OPTIONS = ["Active", "Transferred", "Withdrawn", "Graduated", "Suspended"];
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
