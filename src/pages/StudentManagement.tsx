@@ -300,11 +300,18 @@ export default function StudentManagement() {
 
   const filtered = students.filter((s) => {
     const q = search.toLowerCase();
-    const matchesSearch = s.full_name.toLowerCase().includes(q) || (s.class_name ?? "").toLowerCase().includes(q) || s.phone.includes(q);
+    const matchesSearch = !q || s.full_name.toLowerCase().includes(q) 
+      || (s.class_name ?? "").toLowerCase().includes(q) 
+      || (s.section_name ?? "").toLowerCase().includes(q)
+      || s.phone.includes(q)
+      || (s.parent_name ?? "").toLowerCase().includes(q)
+      || (s.parent_national_id ?? "").toLowerCase().includes(q)
+      || (s.student_id ?? "").toLowerCase().includes(q);
     const matchesStatus = statusFilter === "all" || s.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesClass = classFilter === "all" || s.class_id === classFilter;
+    const matchesGender = genderFilter === "all" || s.gender === genderFilter;
+    return matchesSearch && matchesStatus && matchesClass && matchesGender;
   });
-
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
 
   return (
