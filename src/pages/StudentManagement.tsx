@@ -111,7 +111,7 @@ export default function StudentManagement() {
         supabase.from("classes").select("id, name").order("name"),
         supabase.from("sections").select("id, name, class_id").order("name"),
         supabase.from("profiles").select("user_id, full_name").then(async (profileRes) => {
-          const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent");
+          const { data: parentRoles } = await supabase.from("user_roles").select("user_id").eq("role", "parent" as any);
           const parentIds = new Set(parentRoles?.map((r) => r.user_id) ?? []);
           return { data: profileRes.data?.filter((p) => parentIds.has(p.user_id)) ?? [] };
         }),
