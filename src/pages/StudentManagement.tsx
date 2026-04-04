@@ -329,8 +329,9 @@ export default function StudentManagement() {
             <ExportButtons
               data={filtered.map((s) => ({
                 student_id: s.student_id || "", student_name: s.full_name, class: s.class_name || "", section: s.section_name || "",
-                gender: s.gender, parent: s.parent_name || "", phone: s.phone || "",
-                status: s.status, admission_date: s.admission_date,
+                gender: s.gender, parent_name: s.parent_name || "", parent_phone: s.phone || "",
+                parent_national_id: s.parent_national_id || "",
+                date_of_birth: s.date_of_birth || "", admission_date: s.admission_date, status: s.status,
               }))}
               filename="students"
             />
