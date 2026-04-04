@@ -76,7 +76,8 @@ export default function StudentManagement() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Active");
-
+  const [classFilter, setClassFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
   // Form state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentItem | null>(null);
