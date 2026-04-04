@@ -127,26 +127,56 @@ export default function DemoDataManager() {
       if (subErr) throw subErr;
       setResults(r => [...r, `✅ ${createdSubjects?.length} subjects created`]);
 
-      // 5. Students (25 per section)
-      setStatus("Creating students...");
+      // 5. Create demo parents with CNIC and assign students
+      setStatus("Creating parents & students...");
       setProgress(22);
+      const PARENT_CNIC_PREFIX = "35201-";
+      const parentProfiles: { userId: string; cnic: string }[] = [];
+      const numParents = 80; // ~80 parents for 500 students (1-3 kids each)
+      for (let p = 0; p < numParents; p++) {
+        try {
+          const pGender = Math.random() > 0.5 ? "male" : "female";
+          const pName = randomName(pGender);
+          const cnic = `${PARENT_CNIC_PREFIX}${String(1000000 + p).padStart(7, "0")}-${Math.floor(Math.random() * 10)}`;
+          const email = `demo.parent.${p}@demo.school`;
+          const data = await callAdminApi({
+            action: "create", email, password: "Demo@12345",
+            full_name: pName, role: "parent",
+          });
+          if (data?.user?.id) {
+            parentProfiles.push({ userId: data.user.id, cnic });
+            // Update profile with national_id and is_demo
+            await supabase.from("profiles").update({ national_id: cnic, is_demo: true }).eq("user_id", data.user.id);
+          }
+        } catch { /* parent might exist */ }
+        if (p % 10 === 0) setProgress(22 + Math.round((p / numParents) * 5));
+      }
+      setResults(r => [...r, `✅ ${parentProfiles.length} demo parents created with CNIC`]);
+
+      // 5b. Students (25 per section, linked to parents with siblings)
+      setStatus("Creating students...");
+      setProgress(28);
       const studentInserts: any[] = [];
+      let parentIdx = 0;
       createdSections?.forEach(sec => {
         const classNum = parseInt(createdClasses?.find(c => c.id === sec.class_id)?.name.replace("Class ", "") || "1");
         for (let i = 0; i < 25; i++) {
           const gender = Math.random() > 0.5 ? "male" : "female";
+          // Assign parent - some parents get multiple children (siblings)
+          const parent = parentProfiles.length > 0 ? parentProfiles[parentIdx % parentProfiles.length] : null;
+          if (i % 3 === 0) parentIdx++; // Every 3 students, move to next parent (creates 1-3 siblings)
           studentInserts.push({
             full_name: randomName(gender), gender, class_id: sec.class_id, section_id: sec.id,
             date_of_birth: randomDOB(classNum), admission_date: "2025-09-01", status: "Active", is_demo: true,
+            parent_id: parent?.userId || null,
           });
         }
       });
       for (let i = 0; i < studentInserts.length; i += 100) {
         await supabase.from("students").insert(studentInserts.slice(i, i + 100));
-        setProgress(22 + Math.round((i / studentInserts.length) * 10));
+        setProgress(28 + Math.round((i / studentInserts.length) * 7));
       }
-      setResults(r => [...r, `✅ ${studentInserts.length} students created`]);
-
+      setResults(r => [...r, `✅ ${studentInserts.length} students created with parent links`]);
       // 6. Periods
       setStatus("Creating periods...");
       setProgress(35);

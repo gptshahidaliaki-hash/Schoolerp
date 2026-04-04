@@ -248,9 +248,19 @@ export default function ImportStudents() {
           sectionId = sec?.id || null;
         }
 
-        // Handle parent: look up existing profile by name, or leave null
+        // Handle parent: match by national_id (CNIC) first, then by name
         let parentId: string | null = null;
-        if (row.parent_name) {
+        if (row.parent_national_id) {
+          const { data: existingByNid } = await supabase
+            .from("profiles")
+            .select("user_id")
+            .eq("national_id", row.parent_national_id)
+            .maybeSingle();
+          if (existingByNid) {
+            parentId = existingByNid.user_id;
+          }
+        }
+        if (!parentId && row.parent_name) {
           const { data: existingProfile } = await supabase
             .from("profiles")
             .select("user_id")
