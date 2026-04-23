@@ -347,6 +347,27 @@ export default function TimetableGenerator() {
           </Card>
         )}
 
+        {suggestions.length > 0 && (
+          <Card className="border-primary/40 bg-primary/5">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Wand2 className="h-4 w-4 text-primary" /> Smart Suggestions
+              </CardTitle>
+              <CardDescription>Actionable tips based on this generation result.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm">
+                {suggestions.map((s, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-primary">💡</span>
+                    <span className="text-foreground">{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
         {result && (
           <>
             <Card>
