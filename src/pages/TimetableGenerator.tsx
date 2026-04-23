@@ -52,6 +52,7 @@ export default function TimetableGenerator() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [unplacedItems, setUnplacedItems] = useState<UnplacedItem[]>([]);
   const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [confirmApply, setConfirmApply] = useState(false);
   const [saving, setSaving] = useState(false);
 
