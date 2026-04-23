@@ -52,6 +52,7 @@ export default function TimetableGenerator() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [unplacedItems, setUnplacedItems] = useState<UnplacedItem[]>([]);
   const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [confirmApply, setConfirmApply] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -61,6 +62,7 @@ export default function TimetableGenerator() {
     setResult(null);
     setUnplacedItems([]);
     setCapacityWarning(null);
+    setSuggestions([]);
 
     try {
       const [periodsRes, classesRes, sectionsRes, subjectsRes, assignmentsRes, profilesRes] = await Promise.all([
@@ -223,6 +225,36 @@ export default function TimetableGenerator() {
       setUnplacedItems(bestUnplaced);
       setResult({ total: totalNeeded, placed: bestPlaced, unplaced: totalNeeded - bestPlaced });
       setProgress(100);
+
+      // Smart suggestions based on actual data
+      const tips: string[] = [];
+      const placementPctNow = bestPlaced / Math.max(totalNeeded, 1);
+      if (totalRequired > totalCapacity) {
+        const deficit = totalRequired - totalCapacity;
+        const extraTeachers = Math.ceil(deficit / (periods.length * DAYS.length));
+        tips.push(`Add at least ${extraTeachers} more teacher(s) — required slots exceed capacity by ${deficit}.`);
+      }
+      // Subjects with highest unplaced count
+      const subjFail = new Map<string, number>();
+      for (const u of bestUnplaced) {
+        const m = u.reason.match(/(\d+)/);
+        const n = m ? parseInt(m[1]) : 1;
+        subjFail.set(u.subject_name, (subjFail.get(u.subject_name) || 0) + n);
+      }
+      const topSubjects = [...subjFail.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+      for (const [name, count] of topSubjects) {
+        if (count >= 3) tips.push(`Add 1–2 more ${name} teacher(s) — ${count} ${name} slot(s) unplaced.`);
+      }
+      // Teacher overload (more than 80% of capacity used)
+      const teacherUsage = new Map<string, number>();
+      for (const a of bestAssignments) teacherUsage.set(a.teacher_id, (teacherUsage.get(a.teacher_id) || 0) + 1);
+      const overloaded = [...teacherUsage.values()].filter(v => v >= periods.length * DAYS.length * 0.85).length;
+      if (overloaded > 0) tips.push(`${overloaded} teacher(s) are over 85% loaded — distribute classes more evenly.`);
+      if (placementPctNow < 0.85 && periods.length < 8) {
+        tips.push(`Increase periods per day (currently ${periods.length}) to gain ${(8 - periods.length) * DAYS.length} extra slots per teacher.`);
+      }
+      if (placementPctNow >= 0.95 && tips.length === 0) tips.push("Demo data balanced successfully — no changes needed.");
+      setSuggestions(tips);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
@@ -311,6 +343,27 @@ export default function TimetableGenerator() {
                 <p className="font-medium text-foreground">Capacity Warning</p>
                 <p className="text-muted-foreground">{capacityWarning}</p>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {suggestions.length > 0 && (
+          <Card className="border-primary/40 bg-primary/5">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Wand2 className="h-4 w-4 text-primary" /> Smart Suggestions
+              </CardTitle>
+              <CardDescription>Actionable tips based on this generation result.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm">
+                {suggestions.map((s, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-primary">💡</span>
+                    <span className="text-foreground">{s}</span>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         )}
