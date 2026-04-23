@@ -19,12 +19,52 @@ const DEMO_SUBJECTS = ["Math", "English", "Science", "Arabic", "Islamic Studies"
 const MALE_NAMES = ["Ahmed", "Mohammed", "Omar", "Ali", "Hassan", "Khalid", "Yousuf", "Ibrahim", "Faisal", "Saad", "Tariq", "Bilal", "Zaid"];
 const FEMALE_NAMES = ["Fatima", "Aisha", "Maryam", "Sara", "Huda", "Noor", "Layla", "Zahra", "Amina", "Khadija", "Rania", "Dina", "Hana"];
 const LAST_NAMES = ["Al-Rashid", "Khan", "Ahmed", "Ali", "Hassan", "Ibrahim", "Mohammed", "Al-Farsi", "Malik", "Saeed"];
-const TEACHER_NAMES = [
-  "Ahmed Al-Rashid", "Mohammed Khan", "Sara Ibrahim", "Fatima Hassan", "Omar Ali",
-  "Khalid Malik", "Noor Saeed", "Layla Ahmed", "Tariq Mohammed", "Huda Al-Farsi",
-  "Bilal Hassan", "Amina Khan",
+const TEACHER_FIRST = [
+  "Ahmed", "Mohammed", "Sara", "Fatima", "Omar", "Khalid", "Noor", "Layla",
+  "Tariq", "Huda", "Bilal", "Amina", "Yousuf", "Maryam", "Hassan", "Aisha",
+  "Ibrahim", "Zahra", "Faisal", "Rania", "Saad", "Dina", "Zaid", "Hana",
+  "Mustafa", "Salma", "Nadia", "Karim", "Reem", "Jamal",
 ];
+const TEACHER_LAST_POOL = ["Al-Rashid", "Khan", "Ibrahim", "Hassan", "Ali", "Malik", "Saeed", "Ahmed", "Al-Farsi", "Mohammed"];
+function buildTeacherNames(count: number): string[] {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let i = 0;
+  while (names.length < count && i < 1000) {
+    const f = TEACHER_FIRST[i % TEACHER_FIRST.length];
+    const l = TEACHER_LAST_POOL[Math.floor(i / TEACHER_FIRST.length) % TEACHER_LAST_POOL.length];
+    const n = `${f} ${l}`;
+    if (!seen.has(n)) { seen.add(n); names.push(n); }
+    i++;
+  }
+  return names;
+}
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const PERIODS_PER_DAY = 6;
+// Target weekly periods per subject per class (max 3-4 to avoid overload)
+const SUBJECT_WEEKLY_PERIODS: Record<string, number> = {
+  Math: 4, English: 4, Science: 3, Arabic: 3, "Islamic Studies": 3,
+};
+
+/**
+ * Compute required slots & capacity, then derive teacher count needed
+ * so that capacity >= 1.2 × required (20% headroom for conflicts).
+ */
+function computeTeacherPlan(numClasses: number, numSections: number) {
+  const weeklySlotsPerSection = DEMO_SUBJECTS.reduce(
+    (s, sub) => s + (SUBJECT_WEEKLY_PERIODS[sub] || 3), 0
+  );
+  const totalRequired = weeklySlotsPerSection * numSections;
+  const capacityPerTeacher = PERIODS_PER_DAY * DAYS.length; // 30
+  // headroom factor 1.25 to give algorithm flexibility
+  const minTeachers = Math.ceil((totalRequired * 1.25) / capacityPerTeacher);
+  // Also ensure per-subject minimums based on classes
+  // Rule: every 4 classes => 2 teachers per subject
+  const perSubjectMin = Math.max(2, Math.ceil(numClasses / 4) * 2);
+  const subjectFloor = perSubjectMin * DEMO_SUBJECTS.length;
+  const total = Math.max(minTeachers, subjectFloor, 12);
+  return { total, perSubject: Math.max(perSubjectMin, Math.ceil(total / DEMO_SUBJECTS.length)), totalRequired, capacityPerTeacher };
+}
 
 function randomName(gender: string) {
   const first = gender === "male" ? MALE_NAMES[Math.floor(Math.random() * MALE_NAMES.length)] : FEMALE_NAMES[Math.floor(Math.random() * FEMALE_NAMES.length)];
