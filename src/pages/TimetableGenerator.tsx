@@ -14,7 +14,16 @@ import { ArrowLeft, Loader2, Wand2, CheckCircle2, AlertTriangle, XCircle, Trash2
 import { useNavigate } from "react-router-dom";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const MAX_RETRIES = 5;
+const MAX_RETRIES = 10;
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 interface Assignment {
   class_id: string;
@@ -42,6 +51,7 @@ export default function TimetableGenerator() {
   const [result, setResult] = useState<{ total: number; placed: number; unplaced: number } | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [unplacedItems, setUnplacedItems] = useState<UnplacedItem[]>([]);
+  const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
   const [confirmApply, setConfirmApply] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -50,6 +60,7 @@ export default function TimetableGenerator() {
     setProgress(0);
     setResult(null);
     setUnplacedItems([]);
+    setCapacityWarning(null);
 
     try {
       const [periodsRes, classesRes, sectionsRes, subjectsRes, assignmentsRes, profilesRes] = await Promise.all([
@@ -105,10 +116,20 @@ export default function TimetableGenerator() {
 
       tasks.sort((a, b) => b.periods_per_week - a.periods_per_week);
 
+      // Capacity check before generation
+      const totalRequired = tasks.reduce((sum, t) => sum + t.periods_per_week * t.section_ids.length, 0);
+      const teacherIdSet = new Set(tasks.map(t => t.teacher_id));
+      const totalCapacity = teacherIdSet.size * periods.length * DAYS.length;
+      if (totalRequired > totalCapacity) {
+        setCapacityWarning(`Required ${totalRequired} slots exceed teacher capacity ${totalCapacity}. Consider adding more teachers or periods.`);
+      }
+
       let bestAssignments: Assignment[] = [];
       let bestPlaced = 0;
       let bestUnplaced: UnplacedItem[] = [];
       let totalNeeded = 0;
+      // Track failures across retries to prioritize struggling tasks
+      const taskFailures = new Map<string, number>();
 
       for (let retry = 0; retry < MAX_RETRIES; retry++) {
         const teacherSlots = new Map<string, Set<string>>();
@@ -120,7 +141,14 @@ export default function TimetableGenerator() {
 
         const getKey = (day: string, pid: string) => `${day}-${pid}`;
 
-        for (const task of tasks) {
+        // Shuffle tasks then bias struggling tasks to the front
+        const shuffledTasks = shuffle(tasks).sort((a, b) => {
+          const fa = taskFailures.get(`${a.class_id}-${a.subject_id}`) || 0;
+          const fb = taskFailures.get(`${b.class_id}-${b.subject_id}`) || 0;
+          return fb - fa;
+        });
+
+        for (const task of shuffledTasks) {
           for (const sectionId of task.section_ids) {
             let remaining = task.periods_per_week;
             needed += remaining;
