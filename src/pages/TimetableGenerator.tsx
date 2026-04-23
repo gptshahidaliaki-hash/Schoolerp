@@ -62,6 +62,7 @@ export default function TimetableGenerator() {
     setResult(null);
     setUnplacedItems([]);
     setCapacityWarning(null);
+    setSuggestions([]);
 
     try {
       const [periodsRes, classesRes, sectionsRes, subjectsRes, assignmentsRes, profilesRes] = await Promise.all([
