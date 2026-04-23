@@ -255,6 +255,7 @@ export default function TimetableGenerator() {
       }
       if (placementPctNow >= 0.95 && tips.length === 0) tips.push("Demo data balanced successfully — no changes needed.");
       setSuggestions(tips);
+    } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
       setGenerating(false);
