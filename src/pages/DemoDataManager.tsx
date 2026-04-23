@@ -108,8 +108,15 @@ export default function DemoDataManager() {
     setProgress(0);
     setResults([]);
     try {
+      // 0. Compute capacity-aware teacher plan
+      const numClasses = DEMO_CLASSES.length;
+      const numSections = DEMO_CLASSES.reduce((s, c) => s + c.sections.length, 0);
+      const plan = computeTeacherPlan(numClasses, numSections);
+      const TEACHER_NAMES = buildTeacherNames(plan.total);
+      setResults(r => [...r, `📊 Capacity plan: ${plan.totalRequired} required slots → scaling to ${plan.total} teachers (${plan.perSubject}/subject)`]);
+
       // 1. Create demo teachers via edge function
-      setStatus("Creating demo teachers...");
+      setStatus(`Creating ${TEACHER_NAMES.length} demo teachers...`);
       setProgress(3);
       const teacherIds: string[] = [];
       for (const name of TEACHER_NAMES) {
@@ -125,13 +132,11 @@ export default function DemoDataManager() {
         }
         setProgress(3 + Math.round((teacherIds.length / TEACHER_NAMES.length) * 7));
       }
-      // Mark demo teacher profiles
       if (teacherIds.length > 0) {
         for (let i = 0; i < teacherIds.length; i += 20) {
           await supabase.from("profiles").update({ is_demo: true }).in("user_id", teacherIds.slice(i, i + 20));
         }
       }
-      // Also get any existing teachers
       const { data: existingTeachers } = await supabase.from("user_roles").select("user_id").eq("role", "teacher");
       const allTeacherIds = [...new Set([...teacherIds, ...(existingTeachers?.map(t => t.user_id) || [])])];
       setResults(r => [...r, `✅ ${teacherIds.length} demo teachers created (${allTeacherIds.length} total)`]);
