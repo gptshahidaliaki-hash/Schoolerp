@@ -303,6 +303,18 @@ export default function TimetableGenerator() {
           </CardContent>
         </Card>
 
+        {capacityWarning && (
+          <Card className="border-yellow-500/50">
+            <CardContent className="pt-6 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5 shrink-0" />
+              <div className="text-sm">
+                <p className="font-medium text-foreground">Capacity Warning</p>
+                <p className="text-muted-foreground">{capacityWarning}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {result && (
           <>
             <Card>
