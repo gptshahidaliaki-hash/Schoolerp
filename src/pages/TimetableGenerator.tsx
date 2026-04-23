@@ -195,6 +195,8 @@ export default function TimetableGenerator() {
             }
 
             if (remaining > 0) {
+              const fk = `${task.class_id}-${task.subject_id}`;
+              taskFailures.set(fk, (taskFailures.get(fk) || 0) + remaining);
               newUnplaced.push({
                 class_name: task.class_name, subject_name: task.subject_name,
                 teacher_name: task.teacher_name,
