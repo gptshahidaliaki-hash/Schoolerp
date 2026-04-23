@@ -257,7 +257,7 @@ export default function DemoDataManager() {
           arr.push(s);
           subjectsByName.set(s.name, arr);
         });
-        const teachersPerSubject = Math.max(2, Math.min(3, Math.floor(allTeacherIds.length / DEMO_SUBJECTS.length)));
+        const teachersPerSubject = Math.max(plan.perSubject, Math.min(5, Math.floor(allTeacherIds.length / DEMO_SUBJECTS.length)));
         let teacherCursor = 0;
         subjectsByName.forEach((subs) => {
           const pool: string[] = [];
