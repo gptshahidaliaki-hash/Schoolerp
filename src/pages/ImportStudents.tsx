@@ -178,6 +178,7 @@ export default function ImportStudents() {
     rows.forEach((row, i) => {
       const rowNum = i + 2;
       if (!row.student_name) errors.push({ row: rowNum, field: "student_name", message: "Name is required" });
+      if (!row.parent_national_id) errors.push({ row: rowNum, field: "parent_national_id", message: "Parent CNIC is required" });
       // student_id duplicate checks
       if (row.student_id) {
         if (existingIds.has(row.student_id)) {
@@ -248,7 +249,7 @@ export default function ImportStudents() {
           sectionId = sec?.id || null;
         }
 
-        // Handle parent: match by national_id (CNIC) first, then by name
+        // Handle parent: match by national_id (CNIC); reuse for siblings
         let parentId: string | null = null;
         if (row.parent_national_id) {
           const { data: existingByNid } = await supabase
@@ -256,20 +257,7 @@ export default function ImportStudents() {
             .select("user_id")
             .eq("national_id", row.parent_national_id)
             .maybeSingle();
-          if (existingByNid) {
-            parentId = existingByNid.user_id;
-          }
-        }
-        if (!parentId && row.parent_name) {
-          const { data: existingProfile } = await supabase
-            .from("profiles")
-            .select("user_id")
-            .ilike("full_name", row.parent_name)
-            .maybeSingle();
-
-          if (existingProfile) {
-            parentId = existingProfile.user_id;
-          }
+          if (existingByNid) parentId = existingByNid.user_id;
         }
 
         const { error } = await supabase.from("students").insert({

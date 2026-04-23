@@ -200,18 +200,34 @@ export default function DemoDataManager() {
         setResults(r => [...r, `ℹ️ Using existing periods`]);
       }
 
-      // 7. Teacher assignments
+      // 7. Teacher assignments — distribute 2-3 teachers per subject across classes (rotation)
       setStatus("Creating teacher assignments...");
       setProgress(40);
       const assignInserts: any[] = [];
       if (allTeacherIds.length > 0 && createdSubjects) {
-        createdSubjects.forEach((sub, idx) => {
-          assignInserts.push({ teacher_id: allTeacherIds[idx % allTeacherIds.length], class_id: sub.class_id, subject_id: sub.id, is_demo: true });
+        // Group subjects by name; assign a small pool of teachers per subject, rotated by class
+        const subjectsByName = new Map<string, typeof createdSubjects>();
+        createdSubjects.forEach(s => {
+          const arr = subjectsByName.get(s.name) || [];
+          arr.push(s);
+          subjectsByName.set(s.name, arr);
+        });
+        const teachersPerSubject = Math.max(2, Math.min(3, Math.floor(allTeacherIds.length / DEMO_SUBJECTS.length)));
+        let teacherCursor = 0;
+        subjectsByName.forEach((subs) => {
+          const pool: string[] = [];
+          for (let i = 0; i < teachersPerSubject; i++) {
+            pool.push(allTeacherIds[(teacherCursor + i) % allTeacherIds.length]);
+          }
+          teacherCursor += teachersPerSubject;
+          subs.forEach((sub, idx) => {
+            assignInserts.push({ teacher_id: pool[idx % pool.length], class_id: sub.class_id, subject_id: sub.id, is_demo: true });
+          });
         });
         for (let i = 0; i < assignInserts.length; i += 50) {
           await supabase.from("teacher_assignments").insert(assignInserts.slice(i, i + 50));
         }
-        setResults(r => [...r, `✅ ${assignInserts.length} teacher assignments created`]);
+        setResults(r => [...r, `✅ ${assignInserts.length} teacher assignments created (rotated)`]);
       }
 
       // 8. Timetable (conflict-free)
