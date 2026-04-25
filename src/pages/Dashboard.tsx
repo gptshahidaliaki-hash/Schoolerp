@@ -53,9 +53,10 @@ export default function Dashboard() {
             <GraduationCap className="h-6 w-6 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">{schoolName}</h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <NotificationBell />
             <Badge variant={config.color}>{config.label}</Badge>
-            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <span className="text-sm text-muted-foreground hidden sm:inline">{user?.email}</span>
             <Button variant="ghost" size="icon" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
           </div>
         </div>
