@@ -10,7 +10,7 @@ import { SmartAlerts } from "@/components/SmartAlerts";
 import { TodayActionCenter } from "@/components/TodayActionCenter";
 import { NotificationBell } from "@/components/NotificationBell";
 import { FinancialOutstandingCard } from "@/components/FinancialOutstandingCard";
-import { AttendanceDisciplineCard } from "@/components/AttendanceDisciplineCard";
+import { DailyFlowCard } from "@/components/DailyFlowCard";
 import { FeesSummaryCard } from "@/components/FeesSummaryCard";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
@@ -70,11 +70,11 @@ export default function Dashboard() {
 
         {isAdmin && (
           <>
-            {/* Priority 1: Financial outstanding */}
+            {/* Priority 1: Single daily flow message (yesterday → today by phase) */}
+            <DailyFlowCard />
+            {/* Priority 2: Financial outstanding */}
             <FinancialOutstandingCard />
-            {/* Priority 2 & 3: Yesterday reminder + Today missed (after school) */}
-            <AttendanceDisciplineCard />
-            {/* Priority 4: Fees summary with parent-notified flags */}
+            {/* Priority 3: Fees summary list */}
             <FeesSummaryCard />
             {/* Lightweight task list (marks pending etc.) */}
             <TodayActionCenter />
