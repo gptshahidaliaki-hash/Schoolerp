@@ -75,7 +75,7 @@ export function NotificationBell() {
     notifications.push({
       id: `unpaid-${unpaidStudents}`,
       icon: DollarSign,
-      message: `${unpaidStudents} student${unpaidStudents > 1 ? "s have" : " has"} pending fees`,
+      message: `${unpaidStudents} student${unpaidStudents > 1 ? "s have" : " has"} outstanding fees`,
       time: "Today",
       tone: "warn",
     });
@@ -146,7 +146,10 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between p-3 border-b">
-          <p className="text-sm font-semibold text-foreground">Notifications</p>
+          <div>
+            <p className="text-sm font-semibold text-foreground">Updates</p>
+            <p className="text-[10px] text-muted-foreground">Updated on refresh</p>
+          </div>
           {notifications.length > 0 && (
             <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={markAllRead}>
               Mark all read
