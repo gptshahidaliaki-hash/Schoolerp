@@ -59,15 +59,9 @@ export function SmartAlerts() {
         <ul className="space-y-1.5">
           {alerts.map((a, i) => {
             const Icon = a.icon;
-            const tone =
-              a.tone === "warn"
-                ? "text-destructive"
-                : a.tone === "ok"
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-muted-foreground";
             return (
               <li key={i} className="flex items-start gap-2 text-sm">
-                <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${tone}`} />
+                <Icon className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />
                 <span className="text-foreground">{a.text}</span>
               </li>
             );
