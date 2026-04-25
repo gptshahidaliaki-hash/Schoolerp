@@ -143,6 +143,7 @@ export default function AttendanceManagement() {
         }
       });
       setStudentAttendance(map);
+      setUnsavedChanges(false);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
@@ -549,13 +550,23 @@ export default function AttendanceManagement() {
                       <Button variant="outline" size="sm" onClick={sameAsYesterday} disabled={students.length === 0}>
                         Same as Yesterday
                       </Button>
-                      <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
+                      <Button
+                        onClick={saveStudentAttendance}
+                        disabled={savingStudents || students.length === 0}
+                        className={cn(unsavedChanges && "ring-2 ring-primary ring-offset-2 animate-pulse")}
+                      >
                         {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         Save
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent>
+                    {unsavedChanges && students.length > 0 && (
+                      <div className="mb-4 rounded-md border border-yellow-300/60 bg-yellow-50 dark:bg-yellow-950/30 px-3 py-2 text-sm text-yellow-900 dark:text-yellow-200 flex items-center gap-2">
+                        <Save className="h-4 w-4" />
+                        Click <strong>SAVE</strong> to confirm attendance.
+                      </div>
+                    )}
                     {loadingStudents ? (
                       <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                     ) : students.length === 0 ? (
