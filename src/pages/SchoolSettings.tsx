@@ -274,7 +274,39 @@ export default function SchoolSettings() {
           </CardContent>
         </Card>
 
-        {/* Sibling Discount */}
+        {/* School Timing */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-primary" />
+              <CardTitle className="text-lg">School Timing</CardTitle>
+            </div>
+            <CardDescription>Used to show the right attendance reminders during school hours</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="school_start_time">School Start Time</Label>
+                <Input
+                  id="school_start_time"
+                  type="time"
+                  value={form.school_start_time}
+                  onChange={(e) => setForm((f) => ({ ...f, school_start_time: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="school_end_time">School End Time</Label>
+                <Input
+                  id="school_end_time"
+                  type="time"
+                  value={form.school_end_time}
+                  onChange={(e) => setForm((f) => ({ ...f, school_end_time: e.target.value }))}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
