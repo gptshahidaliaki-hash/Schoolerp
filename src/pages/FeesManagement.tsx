@@ -18,6 +18,8 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { printHtml } from "@/lib/printDoc";
+import { assignFeesForStudent, AssignMode } from "@/lib/assignFees";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // ─── Fee Structure Tab ───
 function FeeStructureTab() {
