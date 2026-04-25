@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Save, School, Palette, Globe, Loader2, DollarSign, Upload, X, Image } from "lucide-react";
+import { ArrowLeft, Save, School, Palette, Globe, Loader2, DollarSign, Upload, X, Image, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +33,8 @@ export default function SchoolSettings() {
     theme: "light",
     sibling_discount_2nd: "0",
     sibling_discount_3rd: "0",
+    school_start_time: "08:00",
+    school_end_time: "14:00",
   });
 
   useEffect(() => {
@@ -48,6 +50,8 @@ export default function SchoolSettings() {
         theme: settings.theme,
         sibling_discount_2nd: String((settings as any).sibling_discount_2nd || 0),
         sibling_discount_3rd: String((settings as any).sibling_discount_3rd || 0),
+        school_start_time: ((settings as any).school_start_time || "08:00:00").slice(0, 5),
+        school_end_time: ((settings as any).school_end_time || "14:00:00").slice(0, 5),
       });
       setLogoPreview(settings.logo_url || null);
     }
@@ -94,6 +98,8 @@ export default function SchoolSettings() {
       ...form,
       sibling_discount_2nd: parseFloat(form.sibling_discount_2nd) || 0,
       sibling_discount_3rd: parseFloat(form.sibling_discount_3rd) || 0,
+      school_start_time: `${form.school_start_time}:00`,
+      school_end_time: `${form.school_end_time}:00`,
     } as any);
     setSaving(false);
     if (error) {
