@@ -27,6 +27,7 @@ import {
 import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { assignFeesForStudent } from "@/lib/assignFees";
 
 interface ClassItem { id: string; name: string; }
 interface SectionItem { id: string; name: string; class_id: string; }
