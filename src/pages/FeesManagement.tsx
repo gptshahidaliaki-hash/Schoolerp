@@ -519,7 +519,7 @@ function CashierTab() {
     mutationFn: async () => {
       let remaining = parseFloat(amount);
       if (!remaining || remaining <= 0) throw new Error("Enter a valid amount");
-      if (remaining > totalDue) throw new Error(`Amount exceeds total due (${totalDue})`);
+      if (remaining > totalDue) throw new Error(`Amount exceeds total due (${totalDue.toLocaleString()} ${settings?.currency || ""})`);
       // Distribute across fees oldest-first
       const inserts: any[] = [];
       for (const f of studentFees) {
@@ -644,8 +644,11 @@ function CashierTab() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-md border bg-muted/40 p-4 text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Balance Due</p>
-              <p className="text-3xl font-bold text-foreground">{totalDue.toLocaleString()} <span className="text-base font-normal text-muted-foreground">{settings?.currency}</span></p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Due</p>
+              <p className="text-3xl font-bold text-foreground">
+                {settings?.currency ? `${settings.currency} ` : ""}
+                {totalDue.toLocaleString()}
+              </p>
             </div>
             {isFetching ? (
               <p className="text-sm text-muted-foreground text-center">Loading fees…</p>
@@ -656,7 +659,7 @@ function CashierTab() {
                 {studentFees.map((f: any) => (
                   <li key={f.id} className="flex justify-between p-2">
                     <span>{f.fee_types?.fee_name}</span>
-                    <span className="font-medium">{f.remaining_amount}</span>
+                    <span className="font-medium">{Number(f.remaining_amount).toLocaleString()}</span>
                   </li>
                 ))}
               </ul>
@@ -666,7 +669,16 @@ function CashierTab() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>Amount</Label>
-                    <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                    <Input
+                      type="number"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="0"
+                      max={totalDue}
+                    />
+                    {parseFloat(amount) > totalDue && (
+                      <p className="text-xs text-destructive mt-1">Amount exceeds total due</p>
+                    )}
                   </div>
                   <div>
                     <Label>Method</Label>
@@ -680,13 +692,17 @@ function CashierTab() {
                     </Select>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setAmount(String(totalDue))}>Pay full ({totalDue})</Button>
-                </div>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => setAmount(String(totalDue))}
+                >
+                  Pay Full Amount ({totalDue.toLocaleString()} {settings?.currency || ""})
+                </Button>
                 <Button
                   className="w-full h-14 text-lg"
                   onClick={() => collectMutation.mutate()}
-                  disabled={!amount || collectMutation.isPending}
+                  disabled={!amount || collectMutation.isPending || parseFloat(amount) > totalDue || parseFloat(amount) <= 0}
                 >
                   <DollarSign className="h-5 w-5 mr-2" />
                   Collect Fee
