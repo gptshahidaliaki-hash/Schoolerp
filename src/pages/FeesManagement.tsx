@@ -13,10 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { GraduationCap, LogOut, ArrowLeft, Plus, Pencil, Trash2, DollarSign } from "lucide-react";
+import { GraduationCap, LogOut, ArrowLeft, Plus, Pencil, Trash2, DollarSign, Search, Printer, ArrowRight, CheckCircle2 } from "lucide-react";
 import { ExportButtons } from "@/components/ExportButtons";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
+import { printHtml } from "@/lib/printDoc";
 
 // ─── Fee Structure Tab ───
 function FeeStructureTab() {
