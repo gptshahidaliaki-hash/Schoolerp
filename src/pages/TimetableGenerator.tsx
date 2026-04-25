@@ -199,10 +199,15 @@ export default function TimetableGenerator() {
             if (remaining > 0) {
               const fk = `${task.class_id}-${task.subject_id}`;
               taskFailures.set(fk, (taskFailures.get(fk) || 0) + remaining);
+              const reason =
+                remaining === task.periods_per_week
+                  ? `Teacher ${task.teacher_name} is fully booked — assign another teacher or add more periods.`
+                  : `${remaining} of ${task.periods_per_week} slot(s) could not be placed — try adding more periods or splitting the load with another teacher.`;
               newUnplaced.push({
-                class_name: task.class_name, subject_name: task.subject_name,
+                class_name: task.class_name,
+                subject_name: task.subject_name,
                 teacher_name: task.teacher_name,
-                reason: remaining === task.periods_per_week ? "No free slot available" : `${remaining} slots could not be placed`,
+                reason,
               });
             }
           }
