@@ -176,6 +176,17 @@ export default function AttendanceManagement() {
 
   const sameAsYesterday = async () => {
     if (!selectedClass) return;
+    // Safety: warn if today already has attendance records
+    const dateStr = format(selectedDate, "yyyy-MM-dd");
+    const { count: existingCount } = await supabase
+      .from("attendance_students")
+      .select("*", { count: "exact", head: true })
+      .eq("class_id", selectedClass)
+      .eq("date", dateStr);
+    if ((existingCount ?? 0) > 0) {
+      const ok = window.confirm(`Today already has ${existingCount} attendance record(s) for this class. Overwrite with yesterday's data? (You still need to click Save to commit.)`);
+      if (!ok) return;
+    }
     const yest = new Date(selectedDate);
     yest.setDate(yest.getDate() - 1);
     const yStr = format(yest, "yyyy-MM-dd");
@@ -198,7 +209,7 @@ export default function AttendanceManagement() {
       });
       return next;
     });
-    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded.` });
+    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded. Click Save to confirm.` });
   };
 
   const saveStudentAttendance = async () => {
