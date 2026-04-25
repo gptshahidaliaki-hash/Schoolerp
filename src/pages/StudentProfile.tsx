@@ -142,6 +142,49 @@ export default function StudentProfile() {
   const getInitials = (name: string) => name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
   const attendancePct = attendanceSummary.total > 0 ? Math.round((attendanceSummary.present / attendanceSummary.total) * 100) : 0;
 
+  const handlePrintProfile = () => {
+    const body = `
+      <h2>Student Profile</h2>
+      <div class="row"><span class="l">Name:</span><span><strong>${student.full_name}</strong></span></div>
+      <div class="row"><span class="l">Student ID:</span><span>${student.student_id || student.id.slice(0,8)}</span></div>
+      <div class="row"><span class="l">Class / Section:</span><span>${className || "—"} ${sectionName ? "/ " + sectionName : ""}</span></div>
+      <div class="row"><span class="l">Date of Birth:</span><span>${student.date_of_birth || "—"}</span></div>
+      <div class="row"><span class="l">Gender:</span><span>${student.gender}</span></div>
+      <div class="row"><span class="l">Status:</span><span>${student.status}</span></div>
+      <div class="row"><span class="l">Phone:</span><span>${student.phone || "—"}</span></div>
+      <div class="row"><span class="l">Address:</span><span>${student.address || "—"}</span></div>
+      <h2>Parent / Guardian</h2>
+      <div class="row"><span class="l">Name:</span><span>${parentInfo?.full_name || "—"}</span></div>
+      <div class="row"><span class="l">CNIC:</span><span>${parentInfo?.national_id || "—"}</span></div>
+      <div class="row"><span class="l">Email:</span><span>${parentInfo?.email || "—"}</span></div>
+      <h2>Attendance Summary</h2>
+      <div class="row"><span class="l">Present:</span><span>${attendanceSummary.present}</span></div>
+      <div class="row"><span class="l">Absent:</span><span>${attendanceSummary.absent}</span></div>
+      <div class="row"><span class="l">Late:</span><span>${attendanceSummary.late}</span></div>
+      <h2>Fees Summary</h2>
+      <div class="row"><span class="l">Total:</span><span>${feeSummary.total} ${currency}</span></div>
+      <div class="row"><span class="l">Paid:</span><span>${feeSummary.paid} ${currency}</span></div>
+      <div class="row"><span class="l">Remaining:</span><span><strong>${feeSummary.remaining} ${currency}</strong></span></div>
+    `;
+    printHtml("Student Profile", body, settings?.school_name, settings?.logo_url || undefined);
+  };
+
+  const handlePrintReportCard = () => {
+    const rows = examResults.map((r: any) =>
+      `<tr><td>${r.exam_name}</td><td>${r.subject_name}</td><td style="text-align:right">${r.marks_obtained}/${r.max_marks}</td><td style="text-align:right">${r.percentage?.toFixed(1) ?? "—"}%</td><td>${r.grade ?? "—"}</td></tr>`
+    ).join("");
+    const body = `
+      <h2>Report Card</h2>
+      <div class="row"><span class="l">Student:</span><span><strong>${student.full_name}</strong></span></div>
+      <div class="row"><span class="l">Class:</span><span>${className || "—"} ${sectionName ? "/ " + sectionName : ""}</span></div>
+      <div class="row"><span class="l">Average:</span><span>${avgMarks.toFixed(1)}%</span></div>
+      <table><thead><tr><th>Exam</th><th>Subject</th><th style="text-align:right">Marks</th><th style="text-align:right">%</th><th>Grade</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="5" style="text-align:center">No marks recorded</td></tr>`}</tbody></table>
+      <div class="footer"><div class="sign">Class Teacher</div><div class="sign">Principal</div></div>
+    `;
+    printHtml("Report Card", body, settings?.school_name, settings?.logo_url || undefined);
+  };
+
   return (
     <main className="min-h-screen bg-background">
       <header className="border-b bg-card">
@@ -149,7 +192,13 @@ export default function StudentProfile() {
           <Button variant="ghost" size="icon" onClick={() => navigate("/students")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="text-lg font-semibold text-foreground">Student Profile</h1>
+          <h1 className="text-lg font-semibold text-foreground flex-1">Student Profile</h1>
+          <Button variant="outline" size="sm" onClick={handlePrintProfile}>
+            <Printer className="h-4 w-4 mr-2" /> Print Profile
+          </Button>
+          <Button variant="outline" size="sm" onClick={handlePrintReportCard}>
+            <FileText className="h-4 w-4 mr-2" /> Report Card
+          </Button>
         </div>
       </header>
 
