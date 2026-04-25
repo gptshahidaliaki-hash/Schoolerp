@@ -709,6 +709,8 @@ export default function FeesManagement() {
   const { settings } = useSchoolSettings();
   const navigate = useNavigate();
   const schoolName = settings?.school_name || "School ERP";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") === "cashier" ? "cashier" : "structure";
 
   return (
     <main className="min-h-screen bg-background">
@@ -732,12 +734,14 @@ export default function FeesManagement() {
           <h2 className="text-2xl font-bold tracking-tight text-foreground">Fees & Finance</h2>
         </div>
 
-        <Tabs defaultValue="structure">
-          <TabsList className="mb-6">
+        <Tabs defaultValue={initialTab} onValueChange={(v) => setSearchParams(v === "structure" ? {} : { tab: v })}>
+          <TabsList className="mb-6 flex-wrap h-auto">
+            <TabsTrigger value="cashier">⚡ Cashier</TabsTrigger>
             <TabsTrigger value="structure">Fee Structure</TabsTrigger>
             <TabsTrigger value="student-fees">Student Fees</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
           </TabsList>
+          <TabsContent value="cashier"><CashierTab /></TabsContent>
           <TabsContent value="structure"><FeeStructureTab /></TabsContent>
           <TabsContent value="student-fees"><StudentFeesTab /></TabsContent>
           <TabsContent value="payments"><PaymentsTab /></TabsContent>
