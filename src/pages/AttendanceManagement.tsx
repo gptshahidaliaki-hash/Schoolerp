@@ -524,12 +524,20 @@ export default function AttendanceManagement() {
                 </div>
 
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
+                  <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <CardTitle className="text-base">Mark Attendance — {format(selectedDate, "PPP")}</CardTitle>
-                    <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
-                      {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      Save
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={markAllPresent} disabled={students.length === 0}>
+                        ✓ All Present
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={sameAsYesterday} disabled={students.length === 0}>
+                        Same as Yesterday
+                      </Button>
+                      <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
+                        {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Save
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     {loadingStudents ? (
