@@ -79,7 +79,8 @@ export function SmartAlerts() {
     });
   }
 
-  // Attendance messaging — only relevant during/after school hours
+  // Attendance & outstanding-fees alerts are surfaced by dedicated dashboard cards.
+  // Keep SmartAlerts focused on present-rate insight only (after school starts).
   if (studentsCount > 0 && phase === "before") {
     alerts.push({
       tone: "info",
@@ -90,13 +91,6 @@ export function SmartAlerts() {
           : ""
       }.`,
     });
-  } else if (studentsCount > 0 && !attendanceComplete && classCounts.total > 0) {
-    const missing = classCounts.total - classCounts.marked;
-    alerts.push({
-      tone: "warn",
-      icon: CalendarX,
-      text: `Attendance incomplete — ${missing} class${missing > 1 ? "es have" : " has"} not marked attendance.`,
-    });
   } else if (presentRate !== null && presentRate < 75) {
     alerts.push({
       tone: "warn",
@@ -104,14 +98,9 @@ export function SmartAlerts() {
       text: `Low attendance today (${presentRate.toFixed(0)}%) — follow up with absent students' parents.`,
     });
   }
-
-  if (unpaidStudents > 0) {
-    alerts.push({
-      tone: "warn",
-      icon: DollarSign,
-      text: `${unpaidStudents} student${unpaidStudents > 1 ? "s have" : " has"} outstanding fees (total: ${totalDue.toLocaleString()}).`,
-    });
-  }
+  // Suppress unused
+  void unpaidStudents;
+  void totalDue;
 
   // "All clear" only when every check is healthy
   if (
