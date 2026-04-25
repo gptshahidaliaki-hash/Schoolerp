@@ -171,6 +171,10 @@ function StudentFeesTab() {
   const [classFilter, setClassFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unpaid" | "partial" | "paid">("all");
   const [assignForm, setAssignForm] = useState({ student_id: "", fee_type_id: "" });
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkClassId, setBulkClassId] = useState("");
+  const [bulkMode, setBulkMode] = useState<AssignMode>("skip");
+  const [bulkRunning, setBulkRunning] = useState(false);
 
   const { data: classes } = useQuery({ queryKey: ["classes"], queryFn: async () => { const { data } = await supabase.from("classes").select("*").order("name"); return data || []; } });
   const { data: feeTypes } = useQuery({ queryKey: ["fee_types"], queryFn: async () => { const { data } = await supabase.from("fee_types").select("*"); return data || []; } });
