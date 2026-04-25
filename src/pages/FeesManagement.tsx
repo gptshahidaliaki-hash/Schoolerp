@@ -18,6 +18,8 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { printHtml } from "@/lib/printDoc";
+import { assignFeesForStudent, AssignMode } from "@/lib/assignFees";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // ─── Fee Structure Tab ───
 function FeeStructureTab() {
@@ -169,6 +171,10 @@ function StudentFeesTab() {
   const [classFilter, setClassFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unpaid" | "partial" | "paid">("all");
   const [assignForm, setAssignForm] = useState({ student_id: "", fee_type_id: "" });
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkClassId, setBulkClassId] = useState("");
+  const [bulkMode, setBulkMode] = useState<AssignMode>("skip");
+  const [bulkRunning, setBulkRunning] = useState(false);
 
   const { data: classes } = useQuery({ queryKey: ["classes"], queryFn: async () => { const { data } = await supabase.from("classes").select("*").order("name"); return data || []; } });
   const { data: feeTypes } = useQuery({ queryKey: ["fee_types"], queryFn: async () => { const { data } = await supabase.from("fee_types").select("*"); return data || []; } });
@@ -202,6 +208,14 @@ function StudentFeesTab() {
     mutationFn: async () => {
       const ft = feeTypes?.find(f => f.id === assignForm.fee_type_id);
       if (!ft) throw new Error("Fee type not found");
+      // Prevent duplicate (student + fee_type)
+      const { data: dup } = await supabase
+        .from("student_fees")
+        .select("id")
+        .eq("student_id", assignForm.student_id)
+        .eq("fee_type_id", assignForm.fee_type_id)
+        .maybeSingle();
+      if (dup) throw new Error("This fee is already assigned to the student.");
       const { error } = await supabase.from("student_fees").insert({
         student_id: assignForm.student_id,
         fee_type_id: assignForm.fee_type_id,
@@ -213,10 +227,40 @@ function StudentFeesTab() {
       qc.invalidateQueries({ queryKey: ["student_fees"] });
       setAssignOpen(false);
       setAssignForm({ student_id: "", fee_type_id: "" });
-      toast({ title: "Fee assigned to student" });
+      toast({ title: "Fee assigned", description: "Based on class structure. Adjust manually if needed (e.g., sibling discount)." });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
+
+  const runBulkAssign = async () => {
+    if (!bulkClassId) return;
+    setBulkRunning(true);
+    try {
+      const { data: classStudents } = await supabase
+        .from("students")
+        .select("id")
+        .eq("class_id", bulkClassId)
+        .eq("status", "Active");
+      const list = classStudents || [];
+      let created = 0, skipped = 0, overwritten = 0;
+      for (const s of list) {
+        const r = await assignFeesForStudent(s.id, bulkMode);
+        created += r.created; skipped += r.skipped; overwritten += r.overwritten;
+      }
+      qc.invalidateQueries({ queryKey: ["student_fees"] });
+      setBulkOpen(false);
+      setBulkClassId("");
+      setBulkMode("skip");
+      toast({
+        title: "Fees assigned based on class structure",
+        description: `${created} created${overwritten ? `, ${overwritten} updated` : ""}${skipped ? `, ${skipped} unchanged` : ""}. Adjust manually if needed (e.g., sibling discount).`,
+      });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setBulkRunning(false);
+    }
+  };
 
   const filteredFees = (studentFees ?? []).filter((sf: any) => {
     const remaining = Number(sf.remaining_amount ?? 0);
@@ -263,6 +307,50 @@ function StudentFeesTab() {
             </SelectContent>
           </Select>
         </div>
+        <div className="flex gap-2 flex-wrap">
+        <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline"><Plus className="h-4 w-4 mr-1" /> Assign by Class</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Assign Fees to Class</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Assigns all fee types defined for the selected class to every active student in that class.
+              </p>
+              <div>
+                <Label>Class</Label>
+                <Select value={bulkClassId} onValueChange={setBulkClassId}>
+                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                  <SelectContent>{classes?.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>If fees already exist</Label>
+                <RadioGroup value={bulkMode} onValueChange={(v) => setBulkMode(v as AssignMode)} className="mt-2 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <RadioGroupItem value="skip" id="m-skip" className="mt-1" />
+                    <Label htmlFor="m-skip" className="font-normal cursor-pointer">
+                      Keep existing fees <span className="text-muted-foreground">(safe — only add missing)</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <RadioGroupItem value="overwrite" id="m-over" className="mt-1" />
+                    <Label htmlFor="m-over" className="font-normal cursor-pointer">
+                      Overwrite existing fees <span className="text-muted-foreground">(reset amount; only if no payment received)</span>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Sibling discounts are not applied automatically. Adjust manually after assignment if needed.
+              </p>
+              <Button className="w-full" disabled={!bulkClassId || bulkRunning} onClick={runBulkAssign}>
+                {bulkRunning ? "Assigning..." : "Assign Fees"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
         <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
           <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-1" /> Assign Fee</Button></DialogTrigger>
           <DialogContent>
@@ -284,6 +372,7 @@ function StudentFeesTab() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
       <Card>
         <Table>

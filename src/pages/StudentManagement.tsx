@@ -27,6 +27,7 @@ import {
 import { ExportButtons } from "@/components/ExportButtons";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { assignFeesForStudent } from "@/lib/assignFees";
 
 interface ClassItem { id: string; name: string; }
 interface SectionItem { id: string; name: string; class_id: string; }
@@ -232,7 +233,17 @@ export default function StudentManagement() {
             await supabase.from("students").update({ photo_url: photoUrl }).eq("id", newStudent.id);
           }
         }
-        toast({ title: "Student added" });
+        // Auto-assign fees from class structure (no sibling auto-detection)
+        let feeMsg = "";
+        if (newStudent?.id && payload.class_id) {
+          try {
+            const r = await assignFeesForStudent(newStudent.id, "skip");
+            if (r.created > 0) {
+              feeMsg = ` ${r.created} fee${r.created > 1 ? "s" : ""} assigned based on class structure. Adjust manually if needed (e.g., sibling discount).`;
+            }
+          } catch { /* non-blocking */ }
+        }
+        toast({ title: "Student added", description: feeMsg || undefined });
       }
       setDialogOpen(false);
       fetchAll();
