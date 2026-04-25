@@ -236,7 +236,7 @@ function StudentFeesTab() {
         <Card className="border-amber-300/50 bg-amber-50 dark:bg-amber-950/30">
           <CardContent className="p-3 flex items-center justify-between gap-3 flex-wrap text-sm">
             <span className="text-foreground">
-              💡 <strong>{unpaidCount}</strong> fee record{unpaidCount > 1 ? "s have" : " has"} pending balance ({totalDue.toLocaleString()} due). Follow up with parents.
+              💡 <strong>{unpaidCount}</strong> fee record{unpaidCount > 1 ? "s have" : " has"} outstanding balance ({totalDue.toLocaleString()} due). Follow up with parents.
             </span>
             <Button size="sm" variant="outline" onClick={() => setStatusFilter("unpaid")}>Show unpaid only</Button>
           </CardContent>
