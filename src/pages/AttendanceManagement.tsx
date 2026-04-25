@@ -74,6 +74,7 @@ export default function AttendanceManagement() {
   const [studentAttendance, setStudentAttendance] = useState<Map<string, StudentAttendanceRow>>(new Map());
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [savingStudents, setSavingStudents] = useState(false);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
 
   // Staff attendance state
   const [staffDate, setStaffDate] = useState<Date>(new Date());
@@ -142,6 +143,7 @@ export default function AttendanceManagement() {
         }
       });
       setStudentAttendance(map);
+      setUnsavedChanges(false);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
@@ -160,6 +162,7 @@ export default function AttendanceManagement() {
       next.set(studentId, { ...existing!, status });
       return next;
     });
+    setUnsavedChanges(true);
   };
 
   const markAllPresent = () => {
@@ -171,7 +174,8 @@ export default function AttendanceManagement() {
       });
       return next;
     });
-    toast({ title: "All marked present", description: "Adjust absentees, then Save." });
+    setUnsavedChanges(true);
+    toast({ title: "All marked present", description: "Click SAVE to confirm attendance." });
   };
 
   const sameAsYesterday = async () => {
@@ -209,7 +213,8 @@ export default function AttendanceManagement() {
       });
       return next;
     });
-    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded. Click Save to confirm.` });
+    setUnsavedChanges(true);
+    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded. Click SAVE to confirm attendance.` });
   };
 
   const saveStudentAttendance = async () => {
@@ -233,6 +238,7 @@ export default function AttendanceManagement() {
 
       if (error) throw error;
       toast({ title: "Attendance saved successfully" });
+      setUnsavedChanges(false);
       fetchStudentAttendance();
     } catch (err: any) {
       toast({ title: "Error saving", description: err.message, variant: "destructive" });
@@ -544,17 +550,30 @@ export default function AttendanceManagement() {
                       <Button variant="outline" size="sm" onClick={sameAsYesterday} disabled={students.length === 0}>
                         Same as Yesterday
                       </Button>
-                      <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
+                      <Button
+                        onClick={saveStudentAttendance}
+                        disabled={savingStudents || students.length === 0}
+                        className={cn(unsavedChanges && "ring-2 ring-primary ring-offset-2 animate-pulse")}
+                      >
                         {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         Save
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent>
+                    {unsavedChanges && students.length > 0 && (
+                      <div className="mb-4 rounded-md border border-yellow-300/60 bg-yellow-50 dark:bg-yellow-950/30 px-3 py-2 text-sm text-yellow-900 dark:text-yellow-200 flex items-center gap-2">
+                        <Save className="h-4 w-4" />
+                        Click <strong>SAVE</strong> to confirm attendance.
+                      </div>
+                    )}
                     {loadingStudents ? (
                       <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                     ) : students.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-8">No students found for this class/section.</p>
+                      <div className="text-center py-8 space-y-3">
+                        <p className="text-sm text-muted-foreground">No students added to this class yet.</p>
+                        <Button size="sm" variant="outline" onClick={() => navigate("/students")}>Add Student</Button>
+                      </div>
                     ) : (
                       <Table>
                         <TableHeader>

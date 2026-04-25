@@ -388,7 +388,9 @@ export type Database = {
           language: string
           logo_url: string | null
           phone: string | null
+          school_end_time: string
           school_name: string
+          school_start_time: string
           sibling_discount_2nd: number
           sibling_discount_3rd: number
           theme: string
@@ -404,7 +406,9 @@ export type Database = {
           language?: string
           logo_url?: string | null
           phone?: string | null
+          school_end_time?: string
           school_name?: string
+          school_start_time?: string
           sibling_discount_2nd?: number
           sibling_discount_3rd?: number
           theme?: string
@@ -420,7 +424,9 @@ export type Database = {
           language?: string
           logo_url?: string | null
           phone?: string | null
+          school_end_time?: string
           school_name?: string
+          school_start_time?: string
           sibling_discount_2nd?: number
           sibling_discount_3rd?: number
           theme?: string

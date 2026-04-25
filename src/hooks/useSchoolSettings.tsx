@@ -13,6 +13,8 @@ export interface SchoolSettings {
   currency: string;
   academic_year: string;
   theme: string;
+  school_start_time?: string;
+  school_end_time?: string;
 }
 
 interface SchoolSettingsContextType {

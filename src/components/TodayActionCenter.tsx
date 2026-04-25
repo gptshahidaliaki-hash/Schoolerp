@@ -2,17 +2,26 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ClipboardCheck, DollarSign, FileText, CheckCircle2, ListTodo } from "lucide-react";
+import { ClipboardCheck, DollarSign, FileText, CheckCircle2, ListTodo, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
+import { useSchoolSettings } from "@/hooks/useSchoolSettings";
+import { getSchoolPhase, formatTime12 } from "@/lib/schoolHours";
+
+const MAX_TASKS = 3;
 
 /**
  * TodayActionCenter — actionable task list shown at top of admin dashboard.
- * Each task is hidden once completed.
+ * Each task is hidden once completed. Capped at top {MAX_TASKS} priority items.
  */
 export function TodayActionCenter() {
   const navigate = useNavigate();
   const today = format(new Date(), "yyyy-MM-dd");
+  const { settings } = useSchoolSettings();
+  const phase = getSchoolPhase(
+    (settings as any)?.school_start_time,
+    (settings as any)?.school_end_time
+  );
 
   // Per-class attendance check: classes with NO records today
   const { data: classesMissingAttendance = 0 } = useQuery({
@@ -38,7 +47,7 @@ export function TodayActionCenter() {
     },
   });
 
-  // Marks pending: batched — single query for exam_subjects + single query for marks, compare in memory
+  // Marks pending: batched
   const { data: marksPending = false } = useQuery({
     queryKey: ["tac-marks-pending"],
     queryFn: async () => {
@@ -52,10 +61,19 @@ export function TodayActionCenter() {
     },
   });
 
-  type Task = { icon: React.ElementType; title: string; desc: string; cta: string; onClick: () => void; tone: "warn" | "info" };
+  type Task = {
+    icon: React.ElementType;
+    title: string;
+    desc: string;
+    cta: string;
+    onClick: () => void;
+    tone: "warn" | "info";
+    priority: number;
+  };
   const tasks: Task[] = [];
 
-  if (classesMissingAttendance > 0) {
+  // Attendance task only during/after school hours (avoid false urgency before opening)
+  if (classesMissingAttendance > 0 && phase !== "before") {
     tasks.push({
       icon: ClipboardCheck,
       title: "Attendance not marked",
@@ -63,16 +81,18 @@ export function TodayActionCenter() {
       cta: "Mark Attendance",
       onClick: () => navigate("/attendance"),
       tone: "warn",
+      priority: 1,
     });
   }
   if (unpaidCount > 0) {
     tasks.push({
       icon: DollarSign,
-      title: "Pending fee collection",
-      desc: `${unpaidCount} student${unpaidCount > 1 ? "s have" : " has"} outstanding fees`,
+      title: "Outstanding fees",
+      desc: `${unpaidCount} student${unpaidCount > 1 ? "s have" : " has"} outstanding balance`,
       cta: "Collect Fee",
       onClick: () => navigate("/fees?tab=cashier"),
       tone: "warn",
+      priority: 2,
     });
   }
   if (marksPending) {
@@ -83,8 +103,22 @@ export function TodayActionCenter() {
       cta: "Enter Marks",
       onClick: () => navigate("/exams"),
       tone: "info",
+      priority: 3,
     });
   }
+
+  // Sort by priority and cap
+  tasks.sort((a, b) => a.priority - b.priority);
+  const visibleTasks = tasks.slice(0, MAX_TASKS);
+
+  const beforeSchoolMsg =
+    phase === "before"
+      ? `School has not started yet${
+          (settings as any)?.school_start_time
+            ? ` — starts at ${formatTime12((settings as any).school_start_time)}`
+            : ""
+        }.`
+      : null;
 
   return (
     <Card className="mb-6 border-primary/20">
@@ -93,14 +127,20 @@ export function TodayActionCenter() {
           <ListTodo className="h-4 w-4 text-primary" />
           Today's Tasks
         </div>
-        {tasks.length === 0 ? (
+        {beforeSchoolMsg && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="h-4 w-4" />
+            {beforeSchoolMsg}
+          </div>
+        )}
+        {visibleTasks.length === 0 ? (
           <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
             All caught up — no pending tasks for today.
           </div>
         ) : (
           <ul className="space-y-2">
-            {tasks.map((t, i) => {
+            {visibleTasks.map((t, i) => {
               const Icon = t.icon;
               return (
                 <li

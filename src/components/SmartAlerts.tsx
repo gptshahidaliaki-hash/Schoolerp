@@ -1,15 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertTriangle, DollarSign, CalendarX, Sparkles, CheckCircle2 } from "lucide-react";
+import { DollarSign, CalendarX, Sparkles, CheckCircle2, Clock } from "lucide-react";
 import { format } from "date-fns";
+import { useSchoolSettings } from "@/hooks/useSchoolSettings";
+import { getSchoolPhase, formatTime12 } from "@/lib/schoolHours";
 
 /**
  * SmartAlerts — assistant-style guidance shown at the top of the admin dashboard.
- * Detects: low attendance today, high pending fees, no data conditions.
+ * Consistent with TodayActionCenter — never shows "All clear" if attendance incomplete.
  */
 export function SmartAlerts() {
   const today = format(new Date(), "yyyy-MM-dd");
+  const { settings } = useSchoolSettings();
+  const phase = getSchoolPhase(
+    (settings as any)?.school_start_time,
+    (settings as any)?.school_end_time
+  );
 
   const { data: studentsCount = 0 } = useQuery({
     queryKey: ["alerts-students-count"],
@@ -19,13 +26,22 @@ export function SmartAlerts() {
     },
   });
 
+  const { data: classCounts = { total: 0, marked: 0 } } = useQuery({
+    queryKey: ["alerts-class-attendance", today],
+    queryFn: async () => {
+      const [{ data: classes }, { data: marked }] = await Promise.all([
+        supabase.from("classes").select("id"),
+        supabase.from("attendance_students").select("class_id").eq("date", today),
+      ]);
+      const markedIds = new Set((marked ?? []).map((r: any) => r.class_id));
+      return { total: (classes ?? []).length, marked: markedIds.size };
+    },
+  });
+
   const { data: attendanceToday = [] } = useQuery({
     queryKey: ["alerts-attendance-today", today],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("attendance_students")
-        .select("status")
-        .eq("date", today);
+      const { data } = await supabase.from("attendance_students").select("status").eq("date", today);
       return data ?? [];
     },
   });
@@ -50,6 +66,9 @@ export function SmartAlerts() {
   const unpaidStudents = new Set(unpaid.map((u: any) => u.student_id)).size;
   const totalDue = unpaid.reduce((s: number, u: any) => s + Number(u.remaining_amount || 0), 0);
 
+  const attendanceComplete =
+    classCounts.total > 0 && classCounts.marked >= classCounts.total;
+
   const alerts: { tone: "warn" | "info" | "ok"; icon: React.ElementType; text: string }[] = [];
 
   if (studentsCount === 0) {
@@ -59,32 +78,56 @@ export function SmartAlerts() {
       text: "No students yet — load demo data or import students to get started.",
     });
   }
-  if (presentRate !== null && presentRate < 75) {
+
+  // Attendance messaging — only relevant during/after school hours
+  if (studentsCount > 0 && phase === "before") {
+    alerts.push({
+      tone: "info",
+      icon: Clock,
+      text: `School has not started yet${
+        (settings as any)?.school_start_time
+          ? ` — starts at ${formatTime12((settings as any).school_start_time)}`
+          : ""
+      }.`,
+    });
+  } else if (studentsCount > 0 && !attendanceComplete && classCounts.total > 0) {
+    const missing = classCounts.total - classCounts.marked;
+    alerts.push({
+      tone: "warn",
+      icon: CalendarX,
+      text: `Attendance incomplete — ${missing} class${missing > 1 ? "es have" : " has"} not marked attendance.`,
+    });
+  } else if (presentRate !== null && presentRate < 75) {
     alerts.push({
       tone: "warn",
       icon: CalendarX,
       text: `Low attendance today (${presentRate.toFixed(0)}%) — follow up with absent students' parents.`,
     });
   }
-  if (presentRate !== null && attendanceToday.length === 0 && studentsCount > 0) {
-    alerts.push({
-      tone: "info",
-      icon: CalendarX,
-      text: "Attendance not marked today — open Attendance to record today's roll call.",
-    });
-  }
+
   if (unpaidStudents > 0) {
     alerts.push({
       tone: "warn",
       icon: DollarSign,
-      text: `${unpaidStudents} student${unpaidStudents > 1 ? "s have" : " has"} pending fees (total due: ${totalDue.toLocaleString()}).`,
+      text: `${unpaidStudents} student${unpaidStudents > 1 ? "s have" : " has"} outstanding fees (total: ${totalDue.toLocaleString()}).`,
     });
   }
-  if (alerts.length === 0 && studentsCount > 0) {
+
+  // "All clear" only when every check is healthy
+  if (
+    studentsCount > 0 &&
+    attendanceComplete &&
+    (presentRate === null || presentRate >= 75) &&
+    unpaidStudents === 0 &&
+    phase !== "before"
+  ) {
     alerts.push({
       tone: "ok",
       icon: CheckCircle2,
-      text: "All clear — attendance and fees look healthy today.",
+      text:
+        phase === "after"
+          ? "School hours ended — everything looks healthy today."
+          : "All clear — attendance and fees look healthy today.",
     });
   }
 
