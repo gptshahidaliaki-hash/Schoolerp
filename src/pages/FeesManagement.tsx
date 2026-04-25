@@ -208,6 +208,14 @@ function StudentFeesTab() {
     mutationFn: async () => {
       const ft = feeTypes?.find(f => f.id === assignForm.fee_type_id);
       if (!ft) throw new Error("Fee type not found");
+      // Prevent duplicate (student + fee_type)
+      const { data: dup } = await supabase
+        .from("student_fees")
+        .select("id")
+        .eq("student_id", assignForm.student_id)
+        .eq("fee_type_id", assignForm.fee_type_id)
+        .maybeSingle();
+      if (dup) throw new Error("This fee is already assigned to the student.");
       const { error } = await supabase.from("student_fees").insert({
         student_id: assignForm.student_id,
         fee_type_id: assignForm.fee_type_id,
@@ -219,10 +227,40 @@ function StudentFeesTab() {
       qc.invalidateQueries({ queryKey: ["student_fees"] });
       setAssignOpen(false);
       setAssignForm({ student_id: "", fee_type_id: "" });
-      toast({ title: "Fee assigned to student" });
+      toast({ title: "Fee assigned", description: "Based on class structure. Adjust manually if needed (e.g., sibling discount)." });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
+
+  const runBulkAssign = async () => {
+    if (!bulkClassId) return;
+    setBulkRunning(true);
+    try {
+      const { data: classStudents } = await supabase
+        .from("students")
+        .select("id")
+        .eq("class_id", bulkClassId)
+        .eq("status", "Active");
+      const list = classStudents || [];
+      let created = 0, skipped = 0, overwritten = 0;
+      for (const s of list) {
+        const r = await assignFeesForStudent(s.id, bulkMode);
+        created += r.created; skipped += r.skipped; overwritten += r.overwritten;
+      }
+      qc.invalidateQueries({ queryKey: ["student_fees"] });
+      setBulkOpen(false);
+      setBulkClassId("");
+      setBulkMode("skip");
+      toast({
+        title: "Fees assigned based on class structure",
+        description: `${created} created${overwritten ? `, ${overwritten} updated` : ""}${skipped ? `, ${skipped} unchanged` : ""}. Adjust manually if needed (e.g., sibling discount).`,
+      });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setBulkRunning(false);
+    }
+  };
 
   const filteredFees = (studentFees ?? []).filter((sf: any) => {
     const remaining = Number(sf.remaining_amount ?? 0);
