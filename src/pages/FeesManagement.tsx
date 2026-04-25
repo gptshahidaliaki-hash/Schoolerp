@@ -372,6 +372,7 @@ function StudentFeesTab() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
       <Card>
         <Table>
