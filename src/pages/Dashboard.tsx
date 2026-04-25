@@ -7,6 +7,8 @@ import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, C
 import { useNavigate } from "react-router-dom";
 import { ViewerBanner } from "@/components/ViewerBanner";
 import { SmartAlerts } from "@/components/SmartAlerts";
+import { TodayActionCenter } from "@/components/TodayActionCenter";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
   super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
