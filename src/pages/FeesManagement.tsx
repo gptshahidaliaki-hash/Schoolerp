@@ -166,6 +166,7 @@ function StudentFeesTab() {
   const qc = useQueryClient();
   const [assignOpen, setAssignOpen] = useState(false);
   const [classFilter, setClassFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unpaid" | "partial" | "paid">("all");
   const [assignForm, setAssignForm] = useState({ student_id: "", fee_type_id: "" });
 
   const { data: classes } = useQuery({ queryKey: ["classes"], queryFn: async () => { const { data } = await supabase.from("classes").select("*").order("name"); return data || []; } });
