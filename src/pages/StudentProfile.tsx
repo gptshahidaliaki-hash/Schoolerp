@@ -9,8 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import {
-  ArrowLeft, Loader2, GraduationCap, Users, BookOpen, ClipboardCheck, DollarSign, FileText,
+  ArrowLeft, Loader2, GraduationCap, Users, BookOpen, ClipboardCheck, DollarSign, FileText, Printer,
 } from "lucide-react";
+import { printHtml } from "@/lib/printDoc";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
