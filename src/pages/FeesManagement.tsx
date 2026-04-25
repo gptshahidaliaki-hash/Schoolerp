@@ -300,9 +300,11 @@ function StudentFeesTab() {
           <TableBody>
             {isLoading ? (
               <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : studentFees?.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No student fees assigned</TableCell></TableRow>
-            ) : studentFees?.map((sf: any) => (
+            ) : filteredFees.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">
+                {studentFees?.length === 0 ? "No student fees assigned" : "No records match the selected filters"}
+              </TableCell></TableRow>
+            ) : filteredFees.map((sf: any) => (
               <TableRow key={sf.id}>
                 <TableCell className="font-medium">{sf.students?.full_name}</TableCell>
                 <TableCell>{sf.students?.classes?.name}</TableCell>
