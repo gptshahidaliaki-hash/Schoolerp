@@ -561,21 +561,36 @@ function CashierTab() {
   const handlePrintReceipt = () => {
     if (!lastPayment) return;
     const currency = settings?.currency || "";
+    const receiptNo = `R-${Date.now().toString().slice(-8)}`;
     const rows = lastPayment.items
-      .map((i: any) => `<tr><td>${i.fee_name}</td><td style="text-align:right">${i.amount_paid} ${currency}</td></tr>`)
+      .map(
+        (i: any) =>
+          `<tr><td>${i.fee_name}</td><td style="text-align:center">${method.toUpperCase()}</td><td style="text-align:right">${Number(i.amount_paid).toLocaleString()} ${currency}</td></tr>`
+      )
       .join("");
     const body = `
-      <h2>Fee Receipt</h2>
-      <div class="row"><span class="l">Student:</span><span><strong>${lastPayment.student?.full_name ?? ""}</strong></span></div>
-      <div class="row"><span class="l">Student ID:</span><span>${lastPayment.student?.student_id ?? "—"}</span></div>
-      <div class="row"><span class="l">Class:</span><span>${lastPayment.student?.classes?.name ?? "—"}</span></div>
-      <div class="row"><span class="l">Date:</span><span>${format(lastPayment.date, "PPP p")}</span></div>
-      <div class="row"><span class="l">Method:</span><span>${method.toUpperCase()}</span></div>
-      <table><thead><tr><th>Fee</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="totals"><div class="row grand"><span>Total Paid</span><span>${lastPayment.total} ${currency}</span></div></div>
-      <div class="footer"><div class="sign">Cashier Signature</div><div class="sign">Parent Signature</div></div>
+      <div class="info-grid">
+        <div class="row"><span class="l">Receipt No.</span><span class="v">${receiptNo}</span></div>
+        <div class="row"><span class="l">Date</span><span class="v">${format(lastPayment.date, "PPP p")}</span></div>
+        <div class="row"><span class="l">Student Name</span><span class="v">${lastPayment.student?.full_name ?? "—"}</span></div>
+        <div class="row"><span class="l">Student ID</span><span class="v">${lastPayment.student?.student_id ?? "—"}</span></div>
+        <div class="row"><span class="l">Class</span><span class="v">${lastPayment.student?.classes?.name ?? "—"}</span></div>
+        <div class="row"><span class="l">Payment Method</span><span class="v">${method.toUpperCase()}</span></div>
+      </div>
+      <h2>Fee Items</h2>
+      <table>
+        <thead><tr><th>Fee Description</th><th style="text-align:center;width:90px">Method</th><th style="text-align:right;width:130px">Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="totals">
+        <div class="row grand"><span>Total Paid</span><span>${Number(lastPayment.total).toLocaleString()} ${currency}</span></div>
+      </div>
+      <div class="footer">
+        <div class="sign">Cashier Signature</div>
+        <div class="sign">Parent / Guardian Signature</div>
+      </div>
     `;
-    printHtml("Fee Receipt", body, settings?.school_name, settings?.logo_url || undefined);
+    printHtml("Fee Payment Receipt", body, settings?.school_name, settings?.logo_url || undefined);
   };
 
   const handleNext = () => {
