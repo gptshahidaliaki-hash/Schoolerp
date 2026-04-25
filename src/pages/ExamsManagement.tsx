@@ -589,6 +589,28 @@ export default function ExamsManagement() {
                 <Card><CardContent className="py-10 text-center"><p className="text-muted-foreground">No results available.</p></CardContent></Card>
               ) : (
                 <div className="space-y-4">
+                  {(() => {
+                    const passing = 40;
+                    const withMarks = resultData.filter((s: any) => s.total_max > 0);
+                    const top = [...withMarks].sort((a: any, b: any) => b.overall_percentage - a.overall_percentage).slice(0, 3);
+                    const failing = withMarks.filter((s: any) => s.overall_percentage < passing);
+                    if (withMarks.length === 0) return null;
+                    return (
+                      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+                        <CardContent className="p-4 space-y-2 text-sm">
+                          <div className="flex items-center gap-2 font-semibold"><Award className="h-4 w-4 text-primary" /> Smart Insights</div>
+                          {top.length > 0 && (
+                            <p className="text-foreground">🏆 Top performers: {top.map((s: any) => `${s.full_name} (${s.overall_percentage}%)`).join(", ")}</p>
+                          )}
+                          {failing.length > 0 ? (
+                            <p className="text-destructive">⚠ {failing.length} student{failing.length > 1 ? "s are" : " is"} below passing ({passing}%) — consider remedial sessions.</p>
+                          ) : (
+                            <p className="text-emerald-600 dark:text-emerald-400">✓ All students are above the passing threshold.</p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })()}
                   {resultData.map((student) => (
                     <Card key={student.id}>
                       <CardHeader className="pb-2">

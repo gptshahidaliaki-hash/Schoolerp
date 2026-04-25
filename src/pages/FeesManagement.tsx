@@ -166,6 +166,7 @@ function StudentFeesTab() {
   const qc = useQueryClient();
   const [assignOpen, setAssignOpen] = useState(false);
   const [classFilter, setClassFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unpaid" | "partial" | "paid">("all");
   const [assignForm, setAssignForm] = useState({ student_id: "", fee_type_id: "" });
 
   const { data: classes } = useQuery({ queryKey: ["classes"], queryFn: async () => { const { data } = await supabase.from("classes").select("*").order("name"); return data || []; } });
@@ -216,16 +217,48 @@ function StudentFeesTab() {
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
+  const filteredFees = (studentFees ?? []).filter((sf: any) => {
+    const remaining = Number(sf.remaining_amount ?? 0);
+    const paid = Number(sf.paid_amount ?? 0);
+    if (statusFilter === "unpaid") return remaining > 0 && paid === 0;
+    if (statusFilter === "partial") return remaining > 0 && paid > 0;
+    if (statusFilter === "paid") return remaining <= 0;
+    return true;
+  });
+
+  const unpaidCount = (studentFees ?? []).filter((sf: any) => Number(sf.remaining_amount ?? 0) > 0).length;
+  const totalDue = (studentFees ?? []).reduce((s: number, sf: any) => s + Number(sf.remaining_amount ?? 0), 0);
+
   return (
     <div className="space-y-4">
+      {unpaidCount > 0 && (
+        <Card className="border-amber-300/50 bg-amber-50 dark:bg-amber-950/30">
+          <CardContent className="p-3 flex items-center justify-between gap-3 flex-wrap text-sm">
+            <span className="text-foreground">
+              💡 <strong>{unpaidCount}</strong> fee record{unpaidCount > 1 ? "s have" : " has"} pending balance ({totalDue.toLocaleString()} due). Follow up with parents.
+            </span>
+            <Button size="sm" variant="outline" onClick={() => setStatusFilter("unpaid")}>Show unpaid only</Button>
+          </CardContent>
+        </Card>
+      )}
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <div className="flex items-center gap-2">
-          <Label>Filter by Class:</Label>
-          <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="w-[180px]"><SelectValue placeholder="All classes" /></SelectTrigger>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Label>Class:</Label>
+          <Select value={classFilter} onValueChange={(v) => setClassFilter(v === "all" ? "" : v)}>
+            <SelectTrigger className="w-[160px]"><SelectValue placeholder="All classes" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All classes</SelectItem>
               {classes?.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Label>Status:</Label>
+          <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
+            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="unpaid">Unpaid</SelectItem>
+              <SelectItem value="partial">Partial</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -267,9 +300,11 @@ function StudentFeesTab() {
           <TableBody>
             {isLoading ? (
               <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : studentFees?.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No student fees assigned</TableCell></TableRow>
-            ) : studentFees?.map((sf: any) => (
+            ) : filteredFees.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">
+                {studentFees?.length === 0 ? "No student fees assigned" : "No records match the selected filters"}
+              </TableCell></TableRow>
+            ) : filteredFees.map((sf: any) => (
               <TableRow key={sf.id}>
                 <TableCell className="font-medium">{sf.students?.full_name}</TableCell>
                 <TableCell>{sf.students?.classes?.name}</TableCell>
