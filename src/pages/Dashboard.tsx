@@ -65,6 +65,7 @@ export default function Dashboard() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
+        {isAdmin && <TodayActionCenter />}
         {isAdmin && <SmartAlerts />}
 
         {isAdmin && (
