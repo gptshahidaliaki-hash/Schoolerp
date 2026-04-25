@@ -55,11 +55,11 @@ export function TodayActionCenter() {
   type Task = { icon: React.ElementType; title: string; desc: string; cta: string; onClick: () => void; tone: "warn" | "info" };
   const tasks: Task[] = [];
 
-  if (studentsCount > 0 && attendanceMarkedToday < studentsCount) {
+  if (classesMissingAttendance > 0) {
     tasks.push({
       icon: ClipboardCheck,
-      title: "Attendance not fully marked",
-      desc: `${attendanceMarkedToday}/${studentsCount} students marked today`,
+      title: "Attendance not marked",
+      desc: `${classesMissingAttendance} class${classesMissingAttendance > 1 ? "es have" : " has"} no attendance for today`,
       cta: "Mark Attendance",
       onClick: () => navigate("/attendance"),
       tone: "warn",
