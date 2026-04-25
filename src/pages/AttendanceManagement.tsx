@@ -162,6 +162,45 @@ export default function AttendanceManagement() {
     });
   };
 
+  const markAllPresent = () => {
+    setStudentAttendance((prev) => {
+      const next = new Map(prev);
+      students.forEach((s) => {
+        const existing = next.get(s.id);
+        next.set(s.id, { ...(existing ?? { student_id: s.id }), status: "present" });
+      });
+      return next;
+    });
+    toast({ title: "All marked present", description: "Adjust absentees, then Save." });
+  };
+
+  const sameAsYesterday = async () => {
+    if (!selectedClass) return;
+    const yest = new Date(selectedDate);
+    yest.setDate(yest.getDate() - 1);
+    const yStr = format(yest, "yyyy-MM-dd");
+    const { data, error } = await supabase
+      .from("attendance_students")
+      .select("student_id, status")
+      .eq("class_id", selectedClass)
+      .eq("date", yStr);
+    if (error || !data || data.length === 0) {
+      toast({ title: "No attendance found for yesterday", variant: "destructive" });
+      return;
+    }
+    const yMap = new Map(data.map((d: any) => [d.student_id, d.status as StudentStatus]));
+    setStudentAttendance((prev) => {
+      const next = new Map(prev);
+      students.forEach((s) => {
+        const status = yMap.get(s.id) ?? "present";
+        const existing = next.get(s.id);
+        next.set(s.id, { ...(existing ?? { student_id: s.id }), status });
+      });
+      return next;
+    });
+    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded.` });
+  };
+
   const saveStudentAttendance = async () => {
     if (!user) return;
     setSavingStudents(true);
