@@ -74,6 +74,7 @@ export default function AttendanceManagement() {
   const [studentAttendance, setStudentAttendance] = useState<Map<string, StudentAttendanceRow>>(new Map());
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [savingStudents, setSavingStudents] = useState(false);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
 
   // Staff attendance state
   const [staffDate, setStaffDate] = useState<Date>(new Date());
@@ -160,6 +161,7 @@ export default function AttendanceManagement() {
       next.set(studentId, { ...existing!, status });
       return next;
     });
+    setUnsavedChanges(true);
   };
 
   const markAllPresent = () => {
@@ -171,7 +173,8 @@ export default function AttendanceManagement() {
       });
       return next;
     });
-    toast({ title: "All marked present", description: "Adjust absentees, then Save." });
+    setUnsavedChanges(true);
+    toast({ title: "All marked present", description: "Click SAVE to confirm attendance." });
   };
 
   const sameAsYesterday = async () => {
@@ -209,7 +212,8 @@ export default function AttendanceManagement() {
       });
       return next;
     });
-    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded. Click Save to confirm.` });
+    setUnsavedChanges(true);
+    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded. Click SAVE to confirm attendance.` });
   };
 
   const saveStudentAttendance = async () => {
@@ -233,6 +237,7 @@ export default function AttendanceManagement() {
 
       if (error) throw error;
       toast({ title: "Attendance saved successfully" });
+      setUnsavedChanges(false);
       fetchStudentAttendance();
     } catch (err: any) {
       toast({ title: "Error saving", description: err.message, variant: "destructive" });
