@@ -307,6 +307,50 @@ function StudentFeesTab() {
             </SelectContent>
           </Select>
         </div>
+        <div className="flex gap-2 flex-wrap">
+        <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline"><Plus className="h-4 w-4 mr-1" /> Assign by Class</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Assign Fees to Class</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Assigns all fee types defined for the selected class to every active student in that class.
+              </p>
+              <div>
+                <Label>Class</Label>
+                <Select value={bulkClassId} onValueChange={setBulkClassId}>
+                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                  <SelectContent>{classes?.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>If fees already exist</Label>
+                <RadioGroup value={bulkMode} onValueChange={(v) => setBulkMode(v as AssignMode)} className="mt-2 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <RadioGroupItem value="skip" id="m-skip" className="mt-1" />
+                    <Label htmlFor="m-skip" className="font-normal cursor-pointer">
+                      Keep existing fees <span className="text-muted-foreground">(safe — only add missing)</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <RadioGroupItem value="overwrite" id="m-over" className="mt-1" />
+                    <Label htmlFor="m-over" className="font-normal cursor-pointer">
+                      Overwrite existing fees <span className="text-muted-foreground">(reset amount; only if no payment received)</span>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Sibling discounts are not applied automatically. Adjust manually after assignment if needed.
+              </p>
+              <Button className="w-full" disabled={!bulkClassId || bulkRunning} onClick={runBulkAssign}>
+                {bulkRunning ? "Assigning..." : "Assign Fees"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
         <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
           <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-1" /> Assign Fee</Button></DialogTrigger>
           <DialogContent>
