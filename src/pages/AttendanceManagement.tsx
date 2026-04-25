@@ -570,7 +570,10 @@ export default function AttendanceManagement() {
                     {loadingStudents ? (
                       <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                     ) : students.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-8">No students found for this class/section.</p>
+                      <div className="text-center py-8 space-y-3">
+                        <p className="text-sm text-muted-foreground">No students added to this class yet.</p>
+                        <Button size="sm" variant="outline" onClick={() => navigate("/students")}>Add Student</Button>
+                      </div>
                     ) : (
                       <Table>
                         <TableHeader>
