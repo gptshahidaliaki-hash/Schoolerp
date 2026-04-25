@@ -573,17 +573,24 @@ export default function AttendanceManagement() {
                                 <TableCell className="font-medium">{s.full_name}</TableCell>
                                 <TableCell className="text-right">
                                   <div className="flex justify-end gap-1">
-                                    {studentStatusOptions.map((opt) => (
-                                      <Button
-                                        key={opt.value}
-                                        variant={att?.status === opt.value ? "default" : "outline"}
-                                        size="sm"
-                                        className="text-xs h-7 px-2.5"
-                                        onClick={() => updateStudentStatus(s.id, opt.value)}
-                                      >
-                                        {opt.label}
-                                      </Button>
-                                    ))}
+                                    {studentStatusOptions.map((opt) => {
+                                      const active = att?.status === opt.value;
+                                      const activeTone =
+                                        opt.value === "present" ? "bg-green-600 hover:bg-green-700 text-white border-green-600"
+                                        : opt.value === "absent" ? "bg-red-600 hover:bg-red-700 text-white border-red-600"
+                                        : "bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500";
+                                      return (
+                                        <Button
+                                          key={opt.value}
+                                          variant={active ? "default" : "outline"}
+                                          size="sm"
+                                          className={cn("text-xs h-7 px-2.5", active && activeTone)}
+                                          onClick={() => updateStudentStatus(s.id, opt.value)}
+                                        >
+                                          {opt.label}
+                                        </Button>
+                                      );
+                                    })}
                                   </div>
                                 </TableCell>
                               </TableRow>
