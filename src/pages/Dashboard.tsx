@@ -9,6 +9,9 @@ import { ViewerBanner } from "@/components/ViewerBanner";
 import { SmartAlerts } from "@/components/SmartAlerts";
 import { TodayActionCenter } from "@/components/TodayActionCenter";
 import { NotificationBell } from "@/components/NotificationBell";
+import { FinancialOutstandingCard } from "@/components/FinancialOutstandingCard";
+import { AttendanceDisciplineCard } from "@/components/AttendanceDisciplineCard";
+import { FeesSummaryCard } from "@/components/FeesSummaryCard";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
   super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
@@ -65,8 +68,19 @@ export default function Dashboard() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
-        {isAdmin && <TodayActionCenter />}
-        {isAdmin && <SmartAlerts />}
+        {isAdmin && (
+          <>
+            {/* Priority 1: Financial outstanding */}
+            <FinancialOutstandingCard />
+            {/* Priority 2 & 3: Yesterday reminder + Today missed (after school) */}
+            <AttendanceDisciplineCard />
+            {/* Priority 4: Fees summary with parent-notified flags */}
+            <FeesSummaryCard />
+            {/* Lightweight task list (marks pending etc.) */}
+            <TodayActionCenter />
+            <SmartAlerts />
+          </>
+        )}
 
         {isAdmin && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
