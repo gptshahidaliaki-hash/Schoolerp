@@ -14,22 +14,16 @@ export function TodayActionCenter() {
   const navigate = useNavigate();
   const today = format(new Date(), "yyyy-MM-dd");
 
-  const { data: studentsCount = 0 } = useQuery({
-    queryKey: ["tac-students-count"],
+  // Per-class attendance check: classes with NO records today
+  const { data: classesMissingAttendance = 0 } = useQuery({
+    queryKey: ["tac-classes-missing-attendance", today],
     queryFn: async () => {
-      const { count } = await supabase.from("students").select("*", { count: "exact", head: true });
-      return count ?? 0;
-    },
-  });
-
-  const { data: attendanceMarkedToday = 0 } = useQuery({
-    queryKey: ["tac-attendance-today", today],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("attendance_students")
-        .select("*", { count: "exact", head: true })
-        .eq("date", today);
-      return count ?? 0;
+      const [{ data: classes }, { data: marked }] = await Promise.all([
+        supabase.from("classes").select("id"),
+        supabase.from("attendance_students").select("class_id").eq("date", today),
+      ]);
+      const markedIds = new Set((marked ?? []).map((r: any) => r.class_id));
+      return (classes ?? []).filter((c: any) => !markedIds.has(c.id)).length;
     },
   });
 
@@ -44,21 +38,17 @@ export function TodayActionCenter() {
     },
   });
 
-  // Marks pending: any exam_subject without marks for at least one enrolled student
+  // Marks pending: batched — single query for exam_subjects + single query for marks, compare in memory
   const { data: marksPending = false } = useQuery({
     queryKey: ["tac-marks-pending"],
     queryFn: async () => {
-      const { data: examSubs } = await supabase.from("exam_subjects").select("id, exam_id, subject_id").limit(50);
+      const [{ data: examSubs }, { data: marks }] = await Promise.all([
+        supabase.from("exam_subjects").select("exam_id, subject_id"),
+        supabase.from("marks").select("exam_id, subject_id"),
+      ]);
       if (!examSubs || examSubs.length === 0) return false;
-      for (const es of examSubs) {
-        const { count } = await supabase
-          .from("marks")
-          .select("*", { count: "exact", head: true })
-          .eq("exam_id", es.exam_id)
-          .eq("subject_id", es.subject_id);
-        if ((count ?? 0) === 0) return true;
-      }
-      return false;
+      const have = new Set((marks ?? []).map((m: any) => `${m.exam_id}:${m.subject_id}`));
+      return examSubs.some((es: any) => !have.has(`${es.exam_id}:${es.subject_id}`));
     },
   });
 
