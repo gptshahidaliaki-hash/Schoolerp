@@ -163,6 +163,20 @@ export default function ParentPortal() {
               <SummaryCard icon={DollarSign} label="Balance Due" value={`${feeSummary.remaining.toLocaleString()}`} />
             </div>
 
+            {(feeSummary.remaining > 0 || (attendance.length > 0 && Number(attendanceSummary.pct) < 75)) && (
+              <Card className="border-amber-300/50 bg-amber-50 dark:bg-amber-950/30">
+                <CardContent className="p-4 space-y-1.5 text-sm">
+                  <p className="font-semibold text-foreground">Important updates</p>
+                  {feeSummary.remaining > 0 && (
+                    <p className="text-foreground">💰 Pending fees: <strong>{feeSummary.remaining.toLocaleString()}</strong> — please clear at the earliest.</p>
+                  )}
+                  {attendance.length > 0 && Number(attendanceSummary.pct) < 75 && (
+                    <p className="text-foreground">📉 Low attendance this month: <strong>{attendanceSummary.pct}%</strong>. Encourage regular school visits.</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
             <Tabs defaultValue="attendance">
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="attendance">Attendance</TabsTrigger>
