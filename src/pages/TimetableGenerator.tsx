@@ -82,7 +82,15 @@ export default function TimetableGenerator() {
       const profiles = profilesRes.data || [];
 
       if (periods.length === 0 || classes.length === 0 || tAssignments.length === 0) {
-        toast({ title: "Missing data", description: "Ensure periods, classes, and teacher assignments exist.", variant: "destructive" });
+        const missing: string[] = [];
+        if (periods.length === 0) missing.push("set up periods in Timetable → Period Setup");
+        if (classes.length === 0) missing.push("create at least one class");
+        if (tAssignments.length === 0) missing.push("assign teachers to subjects in Subjects");
+        toast({
+          title: "Cannot generate yet",
+          description: `Please ${missing.join(" and ")} before generating a timetable.`,
+          variant: "destructive",
+        });
         setGenerating(false);
         return;
       }
