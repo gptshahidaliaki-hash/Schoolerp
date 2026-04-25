@@ -72,29 +72,8 @@ export function TodayActionCenter() {
   };
   const tasks: Task[] = [];
 
-  // Attendance task only during/after school hours (avoid false urgency before opening)
-  if (classesMissingAttendance > 0 && phase !== "before") {
-    tasks.push({
-      icon: ClipboardCheck,
-      title: "Attendance not marked",
-      desc: `${classesMissingAttendance} class${classesMissingAttendance > 1 ? "es have" : " has"} no attendance for today`,
-      cta: "Mark Attendance",
-      onClick: () => navigate("/attendance"),
-      tone: "warn",
-      priority: 1,
-    });
-  }
-  if (unpaidCount > 0) {
-    tasks.push({
-      icon: DollarSign,
-      title: "Outstanding fees",
-      desc: `${unpaidCount} student${unpaidCount > 1 ? "s have" : " has"} outstanding balance`,
-      cta: "Collect Fee",
-      onClick: () => navigate("/fees?tab=cashier"),
-      tone: "warn",
-      priority: 2,
-    });
-  }
+  // Attendance and outstanding-fees are now shown by dedicated dashboard cards.
+  // Keep TAC focused on remaining secondary tasks (e.g., marks pending).
   if (marksPending) {
     tasks.push({
       icon: FileText,
@@ -106,6 +85,9 @@ export function TodayActionCenter() {
       priority: 3,
     });
   }
+  // Suppress unused vars warnings
+  void classesMissingAttendance;
+  void unpaidCount;
 
   // Sort by priority and cap
   tasks.sort((a, b) => a.priority - b.priority);
