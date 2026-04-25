@@ -7,6 +7,8 @@ import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, C
 import { useNavigate } from "react-router-dom";
 import { ViewerBanner } from "@/components/ViewerBanner";
 import { SmartAlerts } from "@/components/SmartAlerts";
+import { TodayActionCenter } from "@/components/TodayActionCenter";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const roleConfig: Record<string, { label: string; icon: React.ElementType; color: "default" | "secondary" | "outline" | "destructive" }> = {
   super_admin: { label: "Super Admin", icon: Shield, color: "destructive" },
@@ -51,9 +53,10 @@ export default function Dashboard() {
             <GraduationCap className="h-6 w-6 text-primary" />
             <h1 className="text-lg font-semibold text-foreground">{schoolName}</h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <NotificationBell />
             <Badge variant={config.color}>{config.label}</Badge>
-            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <span className="text-sm text-muted-foreground hidden sm:inline">{user?.email}</span>
             <Button variant="ghost" size="icon" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
           </div>
         </div>
@@ -62,6 +65,7 @@ export default function Dashboard() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Welcome, {config.label}</h2>
 
+        {isAdmin && <TodayActionCenter />}
         {isAdmin && <SmartAlerts />}
 
         {isAdmin && (

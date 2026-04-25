@@ -162,6 +162,45 @@ export default function AttendanceManagement() {
     });
   };
 
+  const markAllPresent = () => {
+    setStudentAttendance((prev) => {
+      const next = new Map(prev);
+      students.forEach((s) => {
+        const existing = next.get(s.id);
+        next.set(s.id, { ...(existing ?? { student_id: s.id }), status: "present" });
+      });
+      return next;
+    });
+    toast({ title: "All marked present", description: "Adjust absentees, then Save." });
+  };
+
+  const sameAsYesterday = async () => {
+    if (!selectedClass) return;
+    const yest = new Date(selectedDate);
+    yest.setDate(yest.getDate() - 1);
+    const yStr = format(yest, "yyyy-MM-dd");
+    const { data, error } = await supabase
+      .from("attendance_students")
+      .select("student_id, status")
+      .eq("class_id", selectedClass)
+      .eq("date", yStr);
+    if (error || !data || data.length === 0) {
+      toast({ title: "No attendance found for yesterday", variant: "destructive" });
+      return;
+    }
+    const yMap = new Map(data.map((d: any) => [d.student_id, d.status as StudentStatus]));
+    setStudentAttendance((prev) => {
+      const next = new Map(prev);
+      students.forEach((s) => {
+        const status = yMap.get(s.id) ?? "present";
+        const existing = next.get(s.id);
+        next.set(s.id, { ...(existing ?? { student_id: s.id }), status });
+      });
+      return next;
+    });
+    toast({ title: "Copied from yesterday", description: `${data.length} student records loaded.` });
+  };
+
   const saveStudentAttendance = async () => {
     if (!user) return;
     setSavingStudents(true);
@@ -485,12 +524,20 @@ export default function AttendanceManagement() {
                 </div>
 
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
+                  <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <CardTitle className="text-base">Mark Attendance — {format(selectedDate, "PPP")}</CardTitle>
-                    <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
-                      {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      Save
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={markAllPresent} disabled={students.length === 0}>
+                        ✓ All Present
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={sameAsYesterday} disabled={students.length === 0}>
+                        Same as Yesterday
+                      </Button>
+                      <Button onClick={saveStudentAttendance} disabled={savingStudents || students.length === 0}>
+                        {savingStudents ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Save
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     {loadingStudents ? (
