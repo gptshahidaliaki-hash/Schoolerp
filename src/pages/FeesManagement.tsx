@@ -461,6 +461,248 @@ function PaymentsTab() {
   );
 }
 
+// ─── Cashier Mode Tab — fast student-search & one-click collect ───
+function CashierTab() {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const { settings } = useSchoolSettings();
+  const [search, setSearch] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("cash");
+  const [lastPayment, setLastPayment] = useState<any>(null);
+
+  const { data: searchResults = [] } = useQuery({
+    queryKey: ["cashier-search", search],
+    queryFn: async () => {
+      if (search.trim().length < 2) return [];
+      const term = `%${search.trim()}%`;
+      const { data } = await supabase
+        .from("students")
+        .select("id, full_name, student_id, classes(name)")
+        .or(`full_name.ilike.${term},student_id.ilike.${term}`)
+        .limit(8);
+      return data || [];
+    },
+  });
+
+  const { data: studentFees = [], isFetching } = useQuery({
+    queryKey: ["cashier-student-fees", selectedStudentId],
+    enabled: !!selectedStudentId,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("student_fees")
+        .select("*, fee_types(fee_name)")
+        .eq("student_id", selectedStudentId!)
+        .gt("remaining_amount", 0)
+        .order("created_at");
+      return data || [];
+    },
+  });
+
+  const { data: studentInfo } = useQuery({
+    queryKey: ["cashier-student-info", selectedStudentId],
+    enabled: !!selectedStudentId,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("students")
+        .select("id, full_name, student_id, classes(name)")
+        .eq("id", selectedStudentId!)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  const totalDue = studentFees.reduce((s: number, f: any) => s + Number(f.remaining_amount || 0), 0);
+
+  const collectMutation = useMutation({
+    mutationFn: async () => {
+      let remaining = parseFloat(amount);
+      if (!remaining || remaining <= 0) throw new Error("Enter a valid amount");
+      if (remaining > totalDue) throw new Error(`Amount exceeds total due (${totalDue})`);
+      // Distribute across fees oldest-first
+      const inserts: any[] = [];
+      for (const f of studentFees) {
+        if (remaining <= 0) break;
+        const apply = Math.min(remaining, Number(f.remaining_amount));
+        inserts.push({
+          student_id: f.student_id,
+          fee_type_id: f.fee_type_id,
+          amount_paid: apply,
+          payment_method: method,
+        });
+        remaining -= apply;
+      }
+      const { error } = await supabase.from("payments").insert(inserts);
+      if (error) throw error;
+      return inserts;
+    },
+    onSuccess: (inserts) => {
+      qc.invalidateQueries({ queryKey: ["cashier-student-fees"] });
+      qc.invalidateQueries({ queryKey: ["payments"] });
+      qc.invalidateQueries({ queryKey: ["student_fees"] });
+      qc.invalidateQueries({ queryKey: ["student_fees_for_payment"] });
+      const total = inserts.reduce((s, i) => s + i.amount_paid, 0);
+      setLastPayment({
+        student: studentInfo,
+        items: inserts.map((i) => ({
+          ...i,
+          fee_name: studentFees.find((sf: any) => sf.fee_type_id === i.fee_type_id)?.fee_types?.fee_name || "Fee",
+        })),
+        total,
+        date: new Date(),
+      });
+      setAmount("");
+      toast({ title: `Payment of ${total} recorded` });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const handlePrintReceipt = () => {
+    if (!lastPayment) return;
+    const currency = settings?.currency || "";
+    const rows = lastPayment.items
+      .map((i: any) => `<tr><td>${i.fee_name}</td><td style="text-align:right">${i.amount_paid} ${currency}</td></tr>`)
+      .join("");
+    const body = `
+      <h2>Fee Receipt</h2>
+      <div class="row"><span class="l">Student:</span><span><strong>${lastPayment.student?.full_name ?? ""}</strong></span></div>
+      <div class="row"><span class="l">Student ID:</span><span>${lastPayment.student?.student_id ?? "—"}</span></div>
+      <div class="row"><span class="l">Class:</span><span>${lastPayment.student?.classes?.name ?? "—"}</span></div>
+      <div class="row"><span class="l">Date:</span><span>${format(lastPayment.date, "PPP p")}</span></div>
+      <div class="row"><span class="l">Method:</span><span>${method.toUpperCase()}</span></div>
+      <table><thead><tr><th>Fee</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals"><div class="row grand"><span>Total Paid</span><span>${lastPayment.total} ${currency}</span></div></div>
+      <div class="footer"><div class="sign">Cashier Signature</div><div class="sign">Parent Signature</div></div>
+    `;
+    printHtml("Fee Receipt", body, settings?.school_name, settings?.logo_url || undefined);
+  };
+
+  const handleNext = () => {
+    setLastPayment(null);
+    setSelectedStudentId(null);
+    setSearch("");
+    setAmount("");
+  };
+
+  return (
+    <div className="space-y-4 max-w-2xl mx-auto">
+      {/* Step 1: Search */}
+      {!selectedStudentId && !lastPayment && (
+        <Card>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Search className="h-4 w-4" /> Find Student</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Input
+              autoFocus
+              placeholder="Type student name or ID…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search.trim().length >= 2 && (
+              <ul className="rounded-md border divide-y">
+                {searchResults.length === 0 ? (
+                  <li className="p-3 text-sm text-muted-foreground">No matches</li>
+                ) : searchResults.map((s: any) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedStudentId(s.id); setSearch(""); }}
+                      className="w-full text-left p-3 hover:bg-muted/60 transition-colors"
+                    >
+                      <p className="text-sm font-medium text-foreground">{s.full_name}</p>
+                      <p className="text-xs text-muted-foreground">{s.student_id || "No ID"} • {s.classes?.name || "—"}</p>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Step 2: Collect */}
+      {selectedStudentId && !lastPayment && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{studentInfo?.full_name || "…"}</CardTitle>
+            <p className="text-xs text-muted-foreground">{studentInfo?.student_id || "—"} • {studentInfo?.classes?.name || "—"}</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-md border bg-muted/40 p-4 text-center">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Balance Due</p>
+              <p className="text-3xl font-bold text-foreground">{totalDue.toLocaleString()} <span className="text-base font-normal text-muted-foreground">{settings?.currency}</span></p>
+            </div>
+            {isFetching ? (
+              <p className="text-sm text-muted-foreground text-center">Loading fees…</p>
+            ) : studentFees.length === 0 ? (
+              <p className="text-sm text-emerald-600 text-center flex items-center justify-center gap-2"><CheckCircle2 className="h-4 w-4" /> No outstanding fees.</p>
+            ) : (
+              <ul className="text-sm divide-y rounded-md border">
+                {studentFees.map((f: any) => (
+                  <li key={f.id} className="flex justify-between p-2">
+                    <span>{f.fee_types?.fee_name}</span>
+                    <span className="font-medium">{f.remaining_amount}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {studentFees.length > 0 && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Amount</Label>
+                    <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                  </div>
+                  <div>
+                    <Label>Method</Label>
+                    <Select value={method} onValueChange={setMethod}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="cash">Cash</SelectItem>
+                        <SelectItem value="bank">Bank</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setAmount(String(totalDue))}>Pay full ({totalDue})</Button>
+                </div>
+                <Button
+                  className="w-full h-14 text-lg"
+                  onClick={() => collectMutation.mutate()}
+                  disabled={!amount || collectMutation.isPending}
+                >
+                  <DollarSign className="h-5 w-5 mr-2" />
+                  Collect Fee
+                </Button>
+              </>
+            )}
+            <Button variant="ghost" size="sm" onClick={handleNext}>← Cancel / Search again</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Step 3: Success */}
+      {lastPayment && (
+        <Card className="border-emerald-300/50">
+          <CardContent className="p-6 space-y-4 text-center">
+            <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
+            <div>
+              <p className="text-lg font-semibold text-foreground">Payment Recorded</p>
+              <p className="text-sm text-muted-foreground">{lastPayment.total} {settings?.currency} from {lastPayment.student?.full_name}</p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+              <Button onClick={handlePrintReceipt}><Printer className="h-4 w-4 mr-2" /> Print Receipt</Button>
+              <Button variant="outline" onClick={handleNext}><ArrowRight className="h-4 w-4 mr-2" /> Next Student</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 // ─── Main Page ───
 export default function FeesManagement() {
   const { user, role, signOut } = useAuth();
