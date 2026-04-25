@@ -1,0 +1,3 @@
+ALTER TABLE public.school_settings
+ADD COLUMN IF NOT EXISTS school_start_time TIME NOT NULL DEFAULT '08:00:00',
+ADD COLUMN IF NOT EXISTS school_end_time TIME NOT NULL DEFAULT '14:00:00';
