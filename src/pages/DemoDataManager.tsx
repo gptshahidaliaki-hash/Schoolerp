@@ -199,10 +199,14 @@ export default function DemoDataManager() {
       setResults(r => [...r, `✅ ${parentProfiles.length} demo parents created with CNIC`]);
 
       // 5b. Students (25 per section, linked to parents with siblings)
+      // Realistic patterns: ~5% Inactive/Graduated, designate problem & star sections
       setStatus("Creating students...");
       setProgress(28);
       const studentInserts: any[] = [];
       let parentIdx = 0;
+      // Pick "problem" and "star" section ids for behavior patterns later
+      const problemSectionId = createdSections?.[0]?.id; // e.g. Class 01-A: low attendance
+      const starSectionId = createdSections?.[createdSections.length - 1]?.id; // last section: near perfect
       createdSections?.forEach(sec => {
         const classNum = parseInt(createdClasses?.find(c => c.id === sec.class_id)?.name.replace("Class ", "") || "1");
         for (let i = 0; i < 25; i++) {
@@ -210,9 +214,14 @@ export default function DemoDataManager() {
           // Assign parent - some parents get multiple children (siblings)
           const parent = parentProfiles.length > 0 ? parentProfiles[parentIdx % parentProfiles.length] : null;
           if (i % 3 === 0) parentIdx++; // Every 3 students, move to next parent (creates 1-3 siblings)
+          // ~3% Graduated (older classes), ~2% Inactive
+          const roll = Math.random();
+          let status = "Active";
+          if (classNum >= 9 && roll < 0.03) status = "Graduated";
+          else if (roll < 0.02) status = "Inactive";
           studentInserts.push({
             full_name: randomName(gender), gender, class_id: sec.class_id, section_id: sec.id,
-            date_of_birth: randomDOB(classNum), admission_date: "2025-09-01", status: "Active", is_demo: true,
+            date_of_birth: randomDOB(classNum), admission_date: "2025-09-01", status, is_demo: true,
             parent_id: parent?.userId || null,
           });
         }
@@ -221,7 +230,7 @@ export default function DemoDataManager() {
         await supabase.from("students").insert(studentInserts.slice(i, i + 100));
         setProgress(28 + Math.round((i / studentInserts.length) * 7));
       }
-      setResults(r => [...r, `✅ ${studentInserts.length} students created with parent links`]);
+      setResults(r => [...r, `✅ ${studentInserts.length} students created (incl. some inactive/graduated)`]);
       // 6. Periods
       setStatus("Creating periods...");
       setProgress(35);
