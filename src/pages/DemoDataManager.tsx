@@ -338,30 +338,59 @@ export default function DemoDataManager() {
         setResults(r => [...r, `✅ ${ttInserts.length} timetable entries created`]);
       }
 
-      // 9. Student attendance (7 days)
-      setStatus("Creating attendance...");
+      // 9. Student attendance (last ~60 weekdays ≈ 3 months) with realistic patterns
+      setStatus("Creating attendance history (3 months)...");
       setProgress(58);
-      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id").eq("is_demo", true).limit(1000);
+      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id, status").eq("is_demo", true).limit(2000);
+      const activeStudents = (demoStudents || []).filter(s => s.status === "Active");
+      // Assign each student an attendance archetype (stable per student)
+      // 70% regular, 12% frequent-absentee, 12% always-late, 6% near-perfect
+      const attArchetype = new Map<string, "regular" | "absentee" | "late" | "perfect">();
+      activeStudents.forEach(s => {
+        const r = Math.random();
+        let a: "regular" | "absentee" | "late" | "perfect" = "regular";
+        if (r < 0.06) a = "perfect";
+        else if (r < 0.18) a = "absentee";
+        else if (r < 0.30) a = "late";
+        attArchetype.set(s.id, a);
+      });
       const today = new Date();
       const attInserts: any[] = [];
-      const statuses = ["present", "present", "present", "present", "absent", "late"];
-      for (let d = 1; d <= 7; d++) {
+      const pickStatus = (studentId: string, sectionId: string | null) => {
+        const arch = attArchetype.get(studentId) || "regular";
+        const inProblem = sectionId === problemSectionId;
+        const inStar = sectionId === starSectionId;
+        // Base probabilities of [present, late, absent]
+        let pPresent = 0.92, pLate = 0.05;
+        if (arch === "perfect") { pPresent = 0.99; pLate = 0.01; }
+        else if (arch === "absentee") { pPresent = 0.70; pLate = 0.08; }
+        else if (arch === "late") { pPresent = 0.70; pLate = 0.25; }
+        if (inProblem) { pPresent -= 0.15; pLate += 0.05; }
+        if (inStar) { pPresent = Math.min(0.99, pPresent + 0.05); pLate = Math.max(0.01, pLate - 0.02); }
+        const r = Math.random();
+        if (r < pPresent) return "present";
+        if (r < pPresent + pLate) return "late";
+        return "absent";
+      };
+      for (let d = 1; d <= 90; d++) {
         const date = new Date(today);
         date.setDate(date.getDate() - d);
-        if (date.getDay() === 0 || date.getDay() === 6) continue;
+        const dow = date.getDay();
+        if (dow === 0 || dow === 6) continue; // skip weekends
         const dateStr = date.toISOString().split("T")[0];
-        demoStudents?.forEach(stu => {
+        activeStudents.forEach(stu => {
           attInserts.push({
             student_id: stu.id, class_id: stu.class_id, section_id: stu.section_id,
-            date: dateStr, status: statuses[Math.floor(Math.random() * statuses.length)],
+            date: dateStr, status: pickStatus(stu.id, stu.section_id),
             marked_by: allTeacherIds[0] || "00000000-0000-0000-0000-000000000000",
           });
         });
       }
-      for (let i = 0; i < attInserts.length; i += 200) {
-        await supabase.from("attendance_students").insert(attInserts.slice(i, i + 200));
+      for (let i = 0; i < attInserts.length; i += 500) {
+        await supabase.from("attendance_students").insert(attInserts.slice(i, i + 500));
+        setProgress(58 + Math.round((i / Math.max(attInserts.length, 1)) * 8));
       }
-      setResults(r => [...r, `✅ ${attInserts.length} attendance records`]);
+      setResults(r => [...r, `✅ ${attInserts.length} attendance records (3 months, behavior-based)`]);
 
       // 10. Staff attendance
       if (allTeacherIds.length > 0) {
