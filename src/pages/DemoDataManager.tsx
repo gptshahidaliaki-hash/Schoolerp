@@ -341,7 +341,7 @@ export default function DemoDataManager() {
       // 9. Student attendance (last ~60 weekdays ≈ 3 months) with realistic patterns
       setStatus("Creating attendance history (3 months)...");
       setProgress(58);
-      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id, status").eq("is_demo", true).limit(2000);
+      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id, status, parent_id").eq("is_demo", true).limit(2000);
       const activeStudents = (demoStudents || []).filter(s => s.status === "Active");
       // Assign each student an attendance archetype (stable per student)
       // 70% regular, 12% frequent-absentee, 12% always-late, 6% near-perfect
