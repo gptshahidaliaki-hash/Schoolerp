@@ -656,8 +656,9 @@ export default function DemoDataManager() {
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2"><Upload className="h-4 w-4" /> Load Demo Data</CardTitle>
             <CardDescription>
-              Creates a complete demo school: 12 teachers, 10 classes, 20 sections, 500 students, 
-              subjects, teacher assignments, conflict-free timetable, 7-day attendance, exams with marks, fees & payments.
+              Creates a complete demo school: teachers, 10 classes × 2 sections, 500 students (with some inactive/graduated),
+              conflict-free timetable, 3 months of behavior-based attendance, 3 exams with banded performance,
+              fees with sibling discounts and realistic payer patterns (regular, partial, defaulters).
             </CardDescription>
           </CardHeader>
           <CardContent>
