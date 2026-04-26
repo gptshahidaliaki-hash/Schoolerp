@@ -199,10 +199,14 @@ export default function DemoDataManager() {
       setResults(r => [...r, `✅ ${parentProfiles.length} demo parents created with CNIC`]);
 
       // 5b. Students (25 per section, linked to parents with siblings)
+      // Realistic patterns: ~5% Inactive/Graduated, designate problem & star sections
       setStatus("Creating students...");
       setProgress(28);
       const studentInserts: any[] = [];
       let parentIdx = 0;
+      // Pick "problem" and "star" section ids for behavior patterns later
+      const problemSectionId = createdSections?.[0]?.id; // e.g. Class 01-A: low attendance
+      const starSectionId = createdSections?.[createdSections.length - 1]?.id; // last section: near perfect
       createdSections?.forEach(sec => {
         const classNum = parseInt(createdClasses?.find(c => c.id === sec.class_id)?.name.replace("Class ", "") || "1");
         for (let i = 0; i < 25; i++) {
@@ -210,9 +214,14 @@ export default function DemoDataManager() {
           // Assign parent - some parents get multiple children (siblings)
           const parent = parentProfiles.length > 0 ? parentProfiles[parentIdx % parentProfiles.length] : null;
           if (i % 3 === 0) parentIdx++; // Every 3 students, move to next parent (creates 1-3 siblings)
+          // ~3% Graduated (older classes), ~2% Inactive
+          const roll = Math.random();
+          let status = "Active";
+          if (classNum >= 9 && roll < 0.03) status = "Graduated";
+          else if (roll < 0.02) status = "Inactive";
           studentInserts.push({
             full_name: randomName(gender), gender, class_id: sec.class_id, section_id: sec.id,
-            date_of_birth: randomDOB(classNum), admission_date: "2025-09-01", status: "Active", is_demo: true,
+            date_of_birth: randomDOB(classNum), admission_date: "2025-09-01", status, is_demo: true,
             parent_id: parent?.userId || null,
           });
         }
@@ -221,7 +230,7 @@ export default function DemoDataManager() {
         await supabase.from("students").insert(studentInserts.slice(i, i + 100));
         setProgress(28 + Math.round((i / studentInserts.length) * 7));
       }
-      setResults(r => [...r, `✅ ${studentInserts.length} students created with parent links`]);
+      setResults(r => [...r, `✅ ${studentInserts.length} students created (incl. some inactive/graduated)`]);
       // 6. Periods
       setStatus("Creating periods...");
       setProgress(35);
@@ -329,30 +338,59 @@ export default function DemoDataManager() {
         setResults(r => [...r, `✅ ${ttInserts.length} timetable entries created`]);
       }
 
-      // 9. Student attendance (7 days)
-      setStatus("Creating attendance...");
+      // 9. Student attendance (last ~60 weekdays ≈ 3 months) with realistic patterns
+      setStatus("Creating attendance history (3 months)...");
       setProgress(58);
-      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id").eq("is_demo", true).limit(1000);
+      const { data: demoStudents } = await supabase.from("students").select("id, class_id, section_id, status, parent_id").eq("is_demo", true).limit(2000);
+      const activeStudents = (demoStudents || []).filter(s => s.status === "Active");
+      // Assign each student an attendance archetype (stable per student)
+      // 70% regular, 12% frequent-absentee, 12% always-late, 6% near-perfect
+      const attArchetype = new Map<string, "regular" | "absentee" | "late" | "perfect">();
+      activeStudents.forEach(s => {
+        const r = Math.random();
+        let a: "regular" | "absentee" | "late" | "perfect" = "regular";
+        if (r < 0.06) a = "perfect";
+        else if (r < 0.18) a = "absentee";
+        else if (r < 0.30) a = "late";
+        attArchetype.set(s.id, a);
+      });
       const today = new Date();
       const attInserts: any[] = [];
-      const statuses = ["present", "present", "present", "present", "absent", "late"];
-      for (let d = 1; d <= 7; d++) {
+      const pickStatus = (studentId: string, sectionId: string | null) => {
+        const arch = attArchetype.get(studentId) || "regular";
+        const inProblem = sectionId === problemSectionId;
+        const inStar = sectionId === starSectionId;
+        // Base probabilities of [present, late, absent]
+        let pPresent = 0.92, pLate = 0.05;
+        if (arch === "perfect") { pPresent = 0.99; pLate = 0.01; }
+        else if (arch === "absentee") { pPresent = 0.70; pLate = 0.08; }
+        else if (arch === "late") { pPresent = 0.70; pLate = 0.25; }
+        if (inProblem) { pPresent -= 0.15; pLate += 0.05; }
+        if (inStar) { pPresent = Math.min(0.99, pPresent + 0.05); pLate = Math.max(0.01, pLate - 0.02); }
+        const r = Math.random();
+        if (r < pPresent) return "present";
+        if (r < pPresent + pLate) return "late";
+        return "absent";
+      };
+      for (let d = 1; d <= 90; d++) {
         const date = new Date(today);
         date.setDate(date.getDate() - d);
-        if (date.getDay() === 0 || date.getDay() === 6) continue;
+        const dow = date.getDay();
+        if (dow === 0 || dow === 6) continue; // skip weekends
         const dateStr = date.toISOString().split("T")[0];
-        demoStudents?.forEach(stu => {
+        activeStudents.forEach(stu => {
           attInserts.push({
             student_id: stu.id, class_id: stu.class_id, section_id: stu.section_id,
-            date: dateStr, status: statuses[Math.floor(Math.random() * statuses.length)],
+            date: dateStr, status: pickStatus(stu.id, stu.section_id),
             marked_by: allTeacherIds[0] || "00000000-0000-0000-0000-000000000000",
           });
         });
       }
-      for (let i = 0; i < attInserts.length; i += 200) {
-        await supabase.from("attendance_students").insert(attInserts.slice(i, i + 200));
+      for (let i = 0; i < attInserts.length; i += 500) {
+        await supabase.from("attendance_students").insert(attInserts.slice(i, i + 500));
+        setProgress(58 + Math.round((i / Math.max(attInserts.length, 1)) * 8));
       }
-      setResults(r => [...r, `✅ ${attInserts.length} attendance records`]);
+      setResults(r => [...r, `✅ ${attInserts.length} attendance records (3 months, behavior-based)`]);
 
       // 10. Staff attendance
       if (allTeacherIds.length > 0) {
@@ -378,38 +416,62 @@ export default function DemoDataManager() {
         setResults(r => [...r, `✅ ${staffAttInserts.length} staff attendance records`]);
       }
 
-      // 11. Exams
+      // 11. Exams (3: Term 1, Mid Term, Final)
       setStatus("Creating exams...");
       setProgress(75);
       const examInserts: any[] = [];
       createdClasses?.forEach(cls => {
         examInserts.push({ exam_name: "Term 1", class_id: cls.id, academic_year: "2025-2026", start_date: "2025-11-01", end_date: "2025-11-10" });
         examInserts.push({ exam_name: "Mid Term", class_id: cls.id, academic_year: "2025-2026", start_date: "2026-01-15", end_date: "2026-01-25" });
+        examInserts.push({ exam_name: "Final", class_id: cls.id, academic_year: "2025-2026", start_date: "2026-03-15", end_date: "2026-03-25" });
       });
-      const { data: createdExams } = await supabase.from("exams").insert(examInserts).select("id, class_id");
-      setResults(r => [...r, `✅ ${createdExams?.length} exams created`]);
+      const { data: createdExams } = await supabase.from("exams").insert(examInserts).select("id, class_id, exam_name");
+      setResults(r => [...r, `✅ ${createdExams?.length} exams created (Term 1, Mid Term, Final)`]);
 
-      // 12. Marks
+      // 12. Marks — per-student performance band + per-subject bias for realistic variation
       setStatus("Creating marks...");
       setProgress(80);
+      // Stable per-student baseline (top performer / average / weak)
+      const studentBand = new Map<string, number>(); // baseline mean %
+      const studentSubjectBias = new Map<string, Record<string, number>>();
+      activeStudents.forEach(s => {
+        const r = Math.random();
+        let mean = 70; // average
+        if (r < 0.10) mean = 90;        // top 10%
+        else if (r < 0.30) mean = 80;   // strong 20%
+        else if (r < 0.75) mean = 68;   // average 45%
+        else if (r < 0.92) mean = 55;   // weak 17%
+        else mean = 42;                 // struggling 8%
+        studentBand.set(s.id, mean);
+        // Subject biases: e.g. strong in Math, weak in English
+        const biases: Record<string, number> = {};
+        DEMO_SUBJECTS.forEach(sub => { biases[sub] = Math.round((Math.random() - 0.5) * 20); });
+        studentSubjectBias.set(s.id, biases);
+      });
+      const clamp = (n: number) => Math.max(15, Math.min(100, Math.round(n)));
       const marksInserts: any[] = [];
       createdExams?.forEach(exam => {
         const classSubjects = createdSubjects?.filter(s => s.class_id === exam.class_id) || [];
-        const classStudents = demoStudents?.filter(s => s.class_id === exam.class_id) || [];
+        const classStudents = activeStudents.filter(s => s.class_id === exam.class_id);
+        // Slight per-exam shift: improvement curve
+        const examShift = exam.exam_name === "Term 1" ? -3 : exam.exam_name === "Final" ? 3 : 0;
         classStudents.forEach(stu => {
+          const baseline = studentBand.get(stu.id) ?? 65;
+          const biases = studentSubjectBias.get(stu.id) || {};
           classSubjects.forEach(sub => {
-            const marks = Math.floor(Math.random() * 60) + 40;
+            const noise = (Math.random() - 0.5) * 10; // ±5
+            const pct = clamp(baseline + (biases[sub.name] || 0) + examShift + noise);
             marksInserts.push({
               exam_id: exam.id, student_id: stu.id, subject_id: sub.id,
-              marks_obtained: marks, max_marks: 100, percentage: marks, grade: randomGrade(marks),
+              marks_obtained: pct, max_marks: 100, percentage: pct, grade: randomGrade(pct),
             });
           });
         });
       });
-      for (let i = 0; i < marksInserts.length; i += 200) {
-        await supabase.from("marks").insert(marksInserts.slice(i, i + 200));
+      for (let i = 0; i < marksInserts.length; i += 500) {
+        await supabase.from("marks").insert(marksInserts.slice(i, i + 500));
       }
-      setResults(r => [...r, `✅ ${marksInserts.length} marks records`]);
+      setResults(r => [...r, `✅ ${marksInserts.length} marks (banded performance + subject variation)`]);
 
       // 13. Fee types
       setStatus("Creating fees...");
@@ -422,29 +484,67 @@ export default function DemoDataManager() {
       const { data: createdFees } = await supabase.from("fee_types").insert(feeInserts).select("id, class_id, amount");
       setResults(r => [...r, `✅ ${createdFees?.length} fee types`]);
 
-      // 14. Student fees & payments
-      setStatus("Creating payments...");
+      // 14. Student fees & payments — payer archetypes per parent + sibling discounts
+      setStatus("Creating payments with realistic patterns...");
       setProgress(92);
+      // Group students by parent to apply sibling discounts and consistent payer behavior
+      const byParent = new Map<string, typeof demoStudents>();
+      (demoStudents || []).forEach(stu => {
+        const key = stu.parent_id || `solo-${stu.id}`;
+        const arr = byParent.get(key) || [];
+        arr.push(stu);
+        byParent.set(key, arr);
+      });
+      // Assign payer archetype per parent: 55% regular, 25% partial, 15% defaulter, 5% advance
+      const parentArchetype = new Map<string, "regular" | "partial" | "defaulter" | "advance">();
+      Array.from(byParent.keys()).forEach(pk => {
+        const r = Math.random();
+        let a: "regular" | "partial" | "defaulter" | "advance" = "regular";
+        if (r < 0.05) a = "advance";
+        else if (r < 0.60) a = "regular";
+        else if (r < 0.85) a = "partial";
+        else a = "defaulter";
+        parentArchetype.set(pk, a);
+      });
       const sfInserts: any[] = [];
       const payInserts: any[] = [];
-      demoStudents?.forEach(stu => {
-        const stuFees = createdFees?.filter(f => f.class_id === stu.class_id) || [];
-        stuFees.forEach(ft => {
-          const total = Number(ft.amount);
-          const paid = Math.floor(Math.random() * total * 0.8);
-          sfInserts.push({ student_id: stu.id, fee_type_id: ft.id, total_amount: total, paid_amount: paid, remaining_amount: total - paid });
-          if (paid > 0) {
-            payInserts.push({
-              student_id: stu.id, fee_type_id: ft.id, amount_paid: paid,
-              payment_method: ["cash", "bank", "online"][Math.floor(Math.random() * 3)],
-              payment_date: "2025-10-15",
+      const today2 = new Date();
+      byParent.forEach((siblings, parentKey) => {
+        const arch = parentArchetype.get(parentKey) || "regular";
+        // Sibling discount: 2nd child 10%, 3rd+ 20% (only when truly linked to a real parent)
+        const isRealParent = !parentKey.startsWith("solo-") && siblings.length > 1;
+        siblings.forEach((stu, idx) => {
+          const stuFees = createdFees?.filter(f => f.class_id === stu.class_id) || [];
+          const sibPct = isRealParent ? (idx === 0 ? 0 : idx === 1 ? 10 : 20) : 0;
+          stuFees.forEach(ft => {
+            const total = Number(ft.amount);
+            const discount = Math.round((total * sibPct) / 100);
+            const due = total - discount;
+            let paid = 0;
+            if (arch === "advance") paid = due; // fully paid
+            else if (arch === "regular") paid = Math.random() < 0.85 ? due : Math.round(due * (0.6 + Math.random() * 0.3));
+            else if (arch === "partial") paid = Math.round(due * (0.3 + Math.random() * 0.5));
+            else paid = Math.random() < 0.4 ? Math.round(due * Math.random() * 0.3) : 0; // defaulter
+            sfInserts.push({
+              student_id: stu.id, fee_type_id: ft.id,
+              total_amount: total, discount_amount: discount, sibling_discount_percent: sibPct,
+              paid_amount: paid, remaining_amount: due - paid,
             });
-          }
+            if (paid > 0) {
+              const daysAgo = Math.floor(Math.random() * 60);
+              const pd = new Date(today2); pd.setDate(pd.getDate() - daysAgo);
+              payInserts.push({
+                student_id: stu.id, fee_type_id: ft.id, amount_paid: paid,
+                payment_method: ["cash", "bank", "online"][Math.floor(Math.random() * 3)],
+                payment_date: pd.toISOString().split("T")[0],
+              });
+            }
+          });
         });
       });
-      for (let i = 0; i < sfInserts.length; i += 200) await supabase.from("student_fees").insert(sfInserts.slice(i, i + 200));
-      for (let i = 0; i < payInserts.length; i += 200) await supabase.from("payments").insert(payInserts.slice(i, i + 200));
-      setResults(r => [...r, `✅ ${sfInserts.length} student fees & ${payInserts.length} payments`]);
+      for (let i = 0; i < sfInserts.length; i += 300) await supabase.from("student_fees").insert(sfInserts.slice(i, i + 300));
+      for (let i = 0; i < payInserts.length; i += 300) await supabase.from("payments").insert(payInserts.slice(i, i + 300));
+      setResults(r => [...r, `✅ ${sfInserts.length} student fees & ${payInserts.length} payments (sibling discounts + payer patterns)`]);
 
       setProgress(100);
       setStatus("Done! Full demo school created with timetable.");
@@ -556,8 +656,9 @@ export default function DemoDataManager() {
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2"><Upload className="h-4 w-4" /> Load Demo Data</CardTitle>
             <CardDescription>
-              Creates a complete demo school: 12 teachers, 10 classes, 20 sections, 500 students, 
-              subjects, teacher assignments, conflict-free timetable, 7-day attendance, exams with marks, fees & payments.
+              Creates a complete demo school: teachers, 10 classes × 2 sections, 500 students (with some inactive/graduated),
+              conflict-free timetable, 3 months of behavior-based attendance, 3 exams with banded performance,
+              fees with sibling discounts and realistic payer patterns (regular, partial, defaulters).
             </CardDescription>
           </CardHeader>
           <CardContent>
