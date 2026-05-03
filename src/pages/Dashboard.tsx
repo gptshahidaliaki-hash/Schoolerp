@@ -3,7 +3,7 @@ import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive, Eye, Shield } from "lucide-react";
+import { LogOut, GraduationCap, Users, BookOpen, UserCheck, Settings, Library, ClipboardCheck, FileText, DollarSign, BarChart3, Upload, HelpCircle, Calendar, Monitor, Wand2, ArrowUpCircle, IdCard, Database, HardDrive, Eye, Shield, ShieldAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ViewerBanner } from "@/components/ViewerBanner";
 import { SmartAlerts } from "@/components/SmartAlerts";
@@ -102,6 +102,7 @@ export default function Dashboard() {
             <DashCard icon={Users} title="Parent Portal" desc="View parent interface" onClick={() => navigate("/parent")} />
             <DashCard icon={Database} title="Demo Data" desc="Load or reset sample data" onClick={() => navigate("/demo-data")} />
             <DashCard icon={HardDrive} title="Backup" desc="Download system backup" onClick={() => navigate("/backup")} />
+            <DashCard icon={ShieldAlert} title="System Audit" desc="Data integrity & health checks" onClick={() => navigate("/audit")} />
             <DashCard icon={Settings} title="Settings" desc="School settings & theme" onClick={() => navigate("/settings")} />
             <DashCard icon={HelpCircle} title="User Guide" desc="How to use this system" onClick={() => navigate("/guide")} />
           </div>
