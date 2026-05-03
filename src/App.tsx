@@ -32,6 +32,7 @@ import BackupExport from "./pages/BackupExport";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 import DemoView from "./pages/DemoView";
+import AuditDashboard from "./pages/AuditDashboard";
 
 const queryClient = new QueryClient();
 
