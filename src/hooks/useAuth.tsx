@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isViewer = role === "viewer";
 
   return (
-    <AuthContext.Provider value={{ user, session, role, loading, isAdmin, isViewer, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, role, loading: loading || (!!user && roleLoading), isAdmin, isViewer, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
