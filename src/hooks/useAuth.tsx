@@ -23,11 +23,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const [roleLoading, setRoleLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
     const checkRole = async (userId: string) => {
+      if (isMounted) setRoleLoading(true);
       try {
         const { data } = await supabase
           .from("user_roles")
@@ -37,6 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isMounted) setRole((data?.role as AppRole) ?? null);
       } catch {
         if (isMounted) setRole(null);
+      } finally {
+        if (isMounted) setRoleLoading(false);
       }
     };
 
@@ -49,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setTimeout(() => checkRole(session.user.id), 0);
         } else {
           setRole(null);
+          setRoleLoading(false);
         }
       }
     );
@@ -101,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isViewer = role === "viewer";
 
   return (
-    <AuthContext.Provider value={{ user, session, role, loading, isAdmin, isViewer, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, role, loading: loading || (!!user && roleLoading), isAdmin, isViewer, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
