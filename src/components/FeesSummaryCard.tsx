@@ -12,7 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Wallet, Search, Wallet2, History, AlertTriangle } from "lucide-react";
+import { Wallet, Search, Wallet2, History, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSchoolSettings } from "@/hooks/useSchoolSettings";
 import { format, parseISO } from "date-fns";
@@ -28,6 +28,7 @@ export function FeesSummaryCard() {
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState<string>("all");
   const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [showAll, setShowAll] = useState(false);
 
   // 1. Outstanding student_fees rows
   const { data: rows = [] } = useQuery({
