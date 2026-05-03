@@ -339,7 +339,7 @@ function StudentRow({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => navigate(`/students/${student.id}`)}
+              onClick={() => navigate(`/student/${student.id}`)}
             >
               <History className="h-3 w-3 mr-1" /> History
             </Button>
