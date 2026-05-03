@@ -176,17 +176,40 @@ export function FeesSummaryCard() {
         {filtered.length === 0 ? (
           <p className="text-xs text-muted-foreground py-4 text-center">No matching students.</p>
         ) : (
-          <Accordion type="single" collapsible className="w-full">
-            {filtered.map((s) => (
-              <StudentRow
-                key={s.id}
-                student={s}
-                currency={currency}
-                monthFilter={monthFilter}
-                onCollect={() => navigate(`/fees?tab=cashier&student=${s.id}`)}
-              />
-            ))}
-          </Accordion>
+          <>
+            <p className="text-[10px] text-muted-foreground italic">
+              Showing top outstanding students
+            </p>
+            <Accordion type="single" collapsible className="w-full">
+              {(showAll ? filtered : filtered.slice(0, 5)).map((s) => (
+                <StudentRow
+                  key={s.id}
+                  student={s}
+                  currency={currency}
+                  monthFilter={monthFilter}
+                  onCollect={() => navigate(`/fees?tab=cashier&student=${s.id}`)}
+                />
+              ))}
+            </Accordion>
+            {filtered.length > 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => setShowAll((v) => !v)}
+              >
+                {showAll ? (
+                  <>
+                    <ChevronUp className="h-3 w-3 mr-1" /> Show less
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3 w-3 mr-1" /> Show all ({filtered.length})
+                  </>
+                )}
+              </Button>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
